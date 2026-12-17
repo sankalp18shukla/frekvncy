@@ -107,7 +107,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                       {b.tier_name} × {b.qty}
                       <div className="tiny">{b.event_title}</div>
                     </td>
-                    <td>{b.coupon_code ? <b>{b.coupon_code}</b> : <span className="muted">—</span>}</td>
+                    <td>{b.coupon_code ? <b>{b.coupon_code}</b> : <span className="muted">No offer</span>}</td>
                     <td className="num">
                       {inr(b.total)}
                       {b.discount > 0 && <div className="tiny">−{inr(b.discount)}</div>}

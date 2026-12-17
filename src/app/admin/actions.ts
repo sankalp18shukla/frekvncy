@@ -153,9 +153,10 @@ export async function saveCoupon(f: FormData) {
   const id = str(f, "id");
   const path = id ? `/admin/coupons/${id}` : "/admin/coupons";
   const owner = str(f, "owner_name");
-  const value = int(f, "discount_value", -1);
-  const type = str(f, "discount_type") === "flat" ? "flat" : "percent";
-  if (value <= 0 || (type === "percent" && value > 100)) back(path, "Enter a discount above zero (and at most 100%).", true);
+  const value = Number(str(f, "discount_value"));
+  if (!Number.isInteger(value) || value < 1 || value > 100 || str(f, "discount_type") === "flat") {
+    back(path, "Enter a whole percentage from 1% to 100%.", true);
+  }
   let code = normCode(str(f, "code"));
   if (!code) {
     const stem = owner ? owner.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) : "FRK";
@@ -166,7 +167,7 @@ export async function saveCoupon(f: FormData) {
   if (clash) back(path, `The code ${code} already exists.`, true);
 
   const vals = [
-    code, str(f, "kind") === "referral" ? "referral" : "coupon", owner, str(f, "owner_contact"), type, value,
+    code, str(f, "kind") === "referral" ? "referral" : "coupon", owner, str(f, "owner_contact"), "percent", value,
     intOrNull(f, "max_uses"), intOrNull(f, "per_person_limit"), str(f, "allowed_emails"),
     str(f, "event_id") || null, str(f, "tier_id") || null, Math.max(1, int(f, "min_qty", 1)),
     istToIso(str(f, "starts_at")), istToIso(str(f, "ends_at")), bool(f, "active"), str(f, "note"),
@@ -176,13 +177,13 @@ export async function saveCoupon(f: FormData) {
       `UPDATE coupons SET code=?, kind=?, owner_name=?, owner_contact=?, discount_type=?, discount_value=?, max_uses=?, per_person_limit=?, allowed_emails=?, event_id=?, tier_id=?, min_qty=?, starts_at=?, ends_at=?, active=?, note=? WHERE id=?`,
       [...vals, id],
     );
-    back(path, `${code} saved.`);
+    back(path, `${code} saved with ${value}% off.`);
   }
   await run(
     `INSERT INTO coupons (code, kind, owner_name, owner_contact, discount_type, discount_value, max_uses, per_person_limit, allowed_emails, event_id, tier_id, min_qty, starts_at, ends_at, active, note, id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [...vals, newId("cp_")],
   );
-  back("/admin/coupons", `${code} created.`);
+  back("/admin/coupons", `${code} created with ${value}% off.`);
 }
 
 export async function toggleCoupon(f: FormData) {

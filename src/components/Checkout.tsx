@@ -51,6 +51,7 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
   const [tierId, setTierId] = useState(firstOpen?.id ?? "");
   const [qty, setQty] = useState(1);
   const [form, setForm] = useState({ name: "", email: "", phone: "", instagram: "", city: "", notes: "" });
+  const [offer, setOffer] = useState<"offer" | "regular" | "">("");
   const [codeInput, setCodeInput] = useState("");
   const [code, setCode] = useState(""); // applied code
   const [q, setQ] = useState<QuoteRes | null>(null);
@@ -65,22 +66,28 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
     async (c: string) => {
       if (!tierId) return null;
       const id = ++reqId.current;
-      const res = await fetch("/api/quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug, tierId, qty, code: c, email: form.email, phone: form.phone }),
-      });
-      const data = (await res.json()) as QuoteRes;
-      if (id === reqId.current) setQ(data);
-      return data;
+      try {
+        const res = await fetch("/api/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventSlug, tierId, qty, code: c, email: form.email, phone: form.phone }),
+        });
+        const data = (await res.json()) as QuoteRes;
+        if (id === reqId.current) setQ(data);
+        return data;
+      } catch {
+        if (id === reqId.current) setError({ msg: "Couldn’t check the price. Please try again." });
+        return null;
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [eventSlug, tierId, qty, code ? form.email : "", code ? form.phone : ""],
   );
 
   useEffect(() => {
+    setQ(null);
     const h = setTimeout(() => fetchQuote(code), code ? 350 : 0);
-    return () => clearTimeout(h);
+    return () => { clearTimeout(h); reqId.current++; };
   }, [fetchQuote, code]);
 
   useEffect(() => {
@@ -98,12 +105,16 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
     );
   }
 
-  async function applyCode() {
+  function applyCode() {
     const c = codeInput.trim().toUpperCase();
     if (!c) return;
-    setCode(c);
+    setError(null);
+    if (c === code) void fetchQuote(c);
+    else setCode(c);
   }
   function removeCode() {
+    setQ(null);
+    setError(null);
     setCode("");
     setCodeInput("");
   }
@@ -113,12 +124,20 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!offer) {
+      setError({ msg: "Choose whether to use an offer.", field: "offer" });
+      return;
+    }
+    if (offer === "offer" && (!code || !q?.coupon || !q.ok)) {
+      setError({ msg: "Apply a valid code or select No offer.", field: "code" });
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug, tierId, qty, code, ...form }),
+        body: JSON.stringify({ eventSlug, tierId, qty, offer, code: offer === "offer" ? code : "", ...form }),
       });
       const data = await res.json();
       if (!data.ok) {
@@ -220,44 +239,63 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
         </div>
       </div>
 
-      <div className={`field${fieldErr("code")}`}>
-        <label htmlFor="ck-code">Discount or referral code</label>
-        {code && q?.coupon ? (
-          <div className="msg ok" role="status">
-            <b>{q.coupon.code}</b> applied, {q.coupon.label}
-            {q.coupon.kind === "referral" && q.coupon.owner ? `, referred by ${q.coupon.owner}` : ""}.{" "}
-            <button type="button" onClick={removeCode} style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer", color: "inherit", padding: 0 }}>
-              Remove
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="code-row">
-              <input
-                id="ck-code"
-                value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    applyCode();
-                  }
-                }}
-                autoComplete="off"
-                placeholder="e.g. FRIEND10"
-              />
-              <button className="btn small" type="button" onClick={applyCode} disabled={!codeInput.trim()}>
-                <Roll arrow={false}>Apply</Roll>
+      <fieldset className="offer-choice" disabled={busy}>
+        <legend>Do you have an offer? <span>Required</span></legend>
+        <div>
+          {(["offer", "regular"] as const).map((option) => (
+            <label key={option}>
+              <input type="radio" name="offer" value={option} required checked={offer === option}
+                onChange={() => { removeCode(); setOffer(option); }} />
+              {option === "offer" ? "Use a code" : "No offer"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {offer === "offer" && (
+        <div className={`field${fieldErr("code")}`}>
+          {!q?.coupon && <label htmlFor="ck-code">Discount or referral code</label>}
+          {code && q?.coupon ? (
+            <div className="msg ok" role="status">
+              <b>{q.coupon.code}</b> applied, {q.coupon.label}
+              {q.coupon.kind === "referral" && q.coupon.owner ? `, referred by ${q.coupon.owner}` : ""}.{" "}
+              <button type="button" onClick={removeCode} style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer", color: "inherit", padding: 0 }}>
+                Remove
               </button>
             </div>
-            {code && q?.couponError && (
-              <div className="msg bad" role="alert">
-                {q.couponError}
+          ) : (
+            <>
+              <div className="code-row">
+                <input
+                  id="ck-code"
+                  value={codeInput}
+                  onChange={(e) => {
+                    setCode("");
+                    setQ(null);
+                    setError(null);
+                    setCodeInput(e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyCode();
+                    }
+                  }}
+                  autoComplete="off"
+                  placeholder="e.g. FRIEND10"
+                />
+                <button className="btn small" type="button" onClick={applyCode} disabled={!codeInput.trim()}>
+                  <Roll arrow={false}>Apply</Roll>
+                </button>
               </div>
-            )}
-          </>
-        )}
-      </div>
+              {code && q?.couponError && (
+                <div className="msg bad" role="alert">
+                  {q.couponError}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="summary" aria-live="polite">
         <div>
@@ -268,7 +306,7 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
         </div>
         {q?.coupon && q.discount > 0 && (
           <div className="disc">
-            <span>{q.coupon.code}</span>
+            <span>{q.coupon.code} · {q.coupon.label}</span>
             <span>−{inr(q.discount)}</span>
           </div>
         )}
