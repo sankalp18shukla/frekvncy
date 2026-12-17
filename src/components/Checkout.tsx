@@ -1,7 +1,7 @@
 "use client";
 
 import Roll from "./Roll";
-import { useRouter } from "next/navigation";
+import { profileLink, whatsappNumber } from "@/lib/application";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface PublicTier {
@@ -26,32 +26,22 @@ interface QuoteRes {
   coupon: { code: string; label: string; kind: string; owner: string } | null;
 }
 
-declare global {
-  interface Window {
-    Razorpay?: new (opts: Record<string, unknown>) => { open(): void; on(evt: string, cb: (r: unknown) => void): void };
-  }
-}
-
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
-function loadRazorpay(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (window.Razorpay) return resolve(true);
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
-
-export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eventSlug: string; eventTitle: string; tiers: PublicTier[]; online: boolean }) {
-  const router = useRouter();
+export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tiers: PublicTier[] }) {
+  const [submitted, setSubmitted] = useState(false);
+  const receipt = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (submitted) {
+      receipt.current?.focus({ preventScroll: true });
+      receipt.current?.scrollIntoView({ block: "center" });
+    }
+  }, [submitted]);
   const firstOpen = tiers.find((t) => t.state === "on_sale");
   const [tierId, setTierId] = useState(firstOpen?.id ?? "");
   const [qty, setQty] = useState(1);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", instagram: "", city: "", notes: "" });
-  const [offer, setOffer] = useState<"offer" | "regular" | "">("");
+  const [form, setForm] = useState({ name: "", email: "", phone: "", profile: "", city: "", notes: "" });
+  const [meals, setMeals] = useState<string[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [code, setCode] = useState(""); // applied code
   const [q, setQ] = useState<QuoteRes | null>(null);
@@ -124,12 +114,10 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!offer) {
-      setError({ msg: "Choose whether to use an offer.", field: "offer" });
-      return;
-    }
-    if (offer === "offer" && (!code || !q?.coupon || !q.ok)) {
-      setError({ msg: "Apply a valid code or select No offer.", field: "code" });
+    if (!whatsappNumber(form.phone)) return setError({ msg: "Enter your WhatsApp number with country code if outside India.", field: "phone" });
+    if (!profileLink(form.profile)) return setError({ msg: "Enter an Instagram @handle or a full link to your social profile.", field: "profile" });
+    if (codeInput.trim() && (!code || !q?.coupon || !q.ok)) {
+      setError({ msg: "Apply your code or clear it to continue.", field: "code" });
       return;
     }
     setBusy(true);
@@ -137,7 +125,7 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug, tierId, qty, offer, code: offer === "offer" ? code : "", ...form }),
+        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, ...form }),
       });
       const data = await res.json();
       if (!data.ok) {
@@ -146,42 +134,25 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
         fetchQuote(code);
         return;
       }
-      if (data.razorpay) {
-        const ok = await loadRazorpay();
-        if (!ok || !window.Razorpay) {
-          setError({ msg: "The payment window couldn't load. Check your connection and try again." });
-          setBusy(false);
-          return;
-        }
-        const rz = new window.Razorpay({
-          key: data.razorpay.keyId,
-          order_id: data.razorpay.orderId,
-          amount: data.razorpay.amount,
-          currency: "INR",
-          name: "FREKVNCY",
-          description: `${eventTitle}, ${qty} pass${qty > 1 ? "es" : ""}`,
-          prefill: { name: form.name, email: form.email, contact: form.phone },
-          theme: { color: "#4a2a57" },
-          handler: async (resp: Record<string, string>) => {
-            await fetch("/api/bookings/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) });
-            router.push(`/booking/${data.ref}`);
-          },
-          modal: { ondismiss: () => router.push(`/booking/${data.ref}`) },
-        });
-        rz.open();
-        return;
-      }
-      router.push(`/booking/${data.ref}`);
+      setSubmitted(true);
     } catch {
       setError({ msg: "We couldn't reach the server. Check your connection and try again." });
       setBusy(false);
     }
   }
 
+  if (submitted) return (
+    <div ref={receipt} className="checkout" tabIndex={-1} role="status">
+      <h3>Application received</h3>
+      <p>We’ve received your details. Our team will review your social profile and contact you on WhatsApp if you’re approved.</p>
+      <p>No payment is due now. Your place is confirmed only when the team verifies payment and sends your entry pass.</p>
+    </div>
+  );
+
   const fieldErr = (f: string) => (error?.field === f ? " err" : "");
 
   return (
-    <form className="checkout" onSubmit={submit} noValidate>
+    <form className="checkout" onSubmit={submit}>
       <h3 className="wide">Choose your pass</h3>
       <fieldset className="tiers">
         <legend className="sr-only">Pass type</legend>
@@ -210,7 +181,7 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
             +
           </button>
         </div>
-        {qty > 1 && <span className="hint">We&apos;ll ask for your friends&apos; names after booking.</span>}
+        {qty > 1 && <span className="hint">We&apos;ll ask for your friends&apos; names after approval.</span>}
       </div>
 
       <div className="row2">
@@ -226,12 +197,13 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
       <div className={`field${fieldErr("email")}`}>
         <label htmlFor="ck-email">Email</label>
         <input id="ck-email" type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
-        <span className="hint">Your pass and trip details go here.</span>
+        <span className="hint">We’ll use this for trip updates.</span>
       </div>
       <div className="row2">
-        <div className="field">
-          <label htmlFor="ck-ig">Instagram (optional)</label>
-          <input id="ck-ig" value={form.instagram} onChange={set("instagram")} placeholder="@yourhandle" />
+        <div className={`field${fieldErr("profile")}`}>
+          <label htmlFor="ck-profile">Social profile (required)</label>
+          <input id="ck-profile" required maxLength={500} value={form.profile} onChange={set("profile")} placeholder="@handle or profile URL" />
+          <span className="hint">Instagram @handle or a link to LinkedIn, Facebook or another social profile.</span>
         </div>
         <div className="field">
           <label htmlFor="ck-city">City (optional)</label>
@@ -239,63 +211,64 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
         </div>
       </div>
 
-      <fieldset className="offer-choice" disabled={busy}>
-        <legend>Do you have an offer? <span>Required</span></legend>
-        <div>
-          {(["offer", "regular"] as const).map((option) => (
-            <label key={option}>
-              <input type="radio" name="offer" value={option} required checked={offer === option}
-                onChange={() => { removeCode(); setOffer(option); }} />
-              {option === "offer" ? "Use a code" : "No offer"}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      {offer === "offer" && (
-        <div className={`field${fieldErr("code")}`}>
-          {!q?.coupon && <label htmlFor="ck-code">Discount or referral code</label>}
-          {code && q?.coupon ? (
-            <div className="msg ok" role="status">
-              <b>{q.coupon.code}</b> applied, {q.coupon.label}
-              {q.coupon.kind === "referral" && q.coupon.owner ? `, referred by ${q.coupon.owner}` : ""}.{" "}
-              <button type="button" onClick={removeCode} style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer", color: "inherit", padding: 0 }}>
-                Remove
+      {Array.from({ length: qty }, (_, i) => (
+        <fieldset className="meal-choice" key={i} disabled={busy}>
+          <legend>Meal preference{qty > 1 ? ` · Guest ${i + 1}` : ""} <span>Required</span></legend>
+          <div>
+            {["veg", "nonveg"].map(option => (
+              <label key={option}>
+                <input type="radio" name={`meal-${i}`} value={option} required checked={meals[i] === option}
+                  onChange={() => setMeals(previous => { const next = [...previous]; next[i] = option; return next; })} />
+                {option === "veg" ? "Veg" : "Non-veg"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div className={`field${fieldErr("code")}`}>
+        {!q?.coupon && <label htmlFor="ck-code">Discount or referral code (optional)</label>}
+        {code && q?.coupon ? (
+          <div className="msg ok" role="status">
+            <b>{q.coupon.code}</b> applied, {q.coupon.label}
+            {q.coupon.kind === "referral" && q.coupon.owner ? `, referred by ${q.coupon.owner}` : ""}.{" "}
+            <button type="button" onClick={removeCode} style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer", color: "inherit", padding: 0 }}>
+              Remove
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="code-row">
+              <input
+                id="ck-code"
+                value={codeInput}
+                onChange={(e) => {
+                  setCode("");
+                  setQ(null);
+                  setError(null);
+                  setCodeInput(e.target.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    applyCode();
+                  }
+                }}
+                autoComplete="off"
+                placeholder="e.g. FRIEND10"
+              />
+              <button className="btn small" type="button" onClick={applyCode} disabled={!codeInput.trim()}>
+                <Roll arrow={false}>Apply</Roll>
               </button>
             </div>
-          ) : (
-            <>
-              <div className="code-row">
-                <input
-                  id="ck-code"
-                  value={codeInput}
-                  onChange={(e) => {
-                    setCode("");
-                    setQ(null);
-                    setError(null);
-                    setCodeInput(e.target.value);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyCode();
-                    }
-                  }}
-                  autoComplete="off"
-                  placeholder="e.g. FRIEND10"
-                />
-                <button className="btn small" type="button" onClick={applyCode} disabled={!codeInput.trim()}>
-                  <Roll arrow={false}>Apply</Roll>
-                </button>
+            {code && q?.couponError && (
+              <div className="msg bad" role="alert">
+                {q.couponError}
               </div>
-              {code && q?.couponError && (
-                <div className="msg bad" role="alert">
-                  {q.couponError}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+            )}
+          </>
+        )}
+      </div>
+
 
       <div className="summary" aria-live="polite">
         <div>
@@ -323,13 +296,9 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
       )}
 
       <button className="btn" type="submit" disabled={busy || !tier || (q !== null && !q.ok)}>
-        <Roll>{busy ? "Booking…" : online ? `Pay ${inr(q?.ok ? q.total : (tier?.price ?? 0) * qty)}` : "Reserve my pass"}</Roll>
+        <Roll>{busy ? "Submitting…" : "Submit application"}</Roll>
       </button>
-      <p className="fine">
-        {online
-          ? "Payments are handled securely by Razorpay. Your pass is confirmed the moment payment goes through."
-          : "Reserve your spot, then follow the payment instructions. Your QR pass appears after the team confirms payment."}
-      </p>
+      <p className="fine">No payment now. We’ll review your profile before sending payment details on WhatsApp.</p>
     </form>
   );
 }

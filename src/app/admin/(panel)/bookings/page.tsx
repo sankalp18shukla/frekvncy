@@ -1,3 +1,4 @@
+import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
 import { ticketOrigin } from "@/lib/ticket";
 import Link from "next/link";
@@ -53,7 +54,8 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
           Status
           <select name="status" defaultValue={filters.status}>
             <option value="">Any</option>
-            <option value="paid">Paid</option>
+            <option value="review">Profile review</option>
+            <option value="paid">Confirmed</option>
             <option value="pending">Waiting for payment</option>
             <option value="expired">Hold ended</option>
             <option value="cancelled">Cancelled</option>
@@ -61,7 +63,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         </label>
         <label className="f" style={{ minWidth: 220, flex: 2 }}>
           Search
-          <input name="q" defaultValue={filters.q} placeholder="Name, email, phone, reference or code" />
+          <input name="q" defaultValue={filters.q} placeholder="Guest, profile, phone or code" />
         </label>
         <button className="b" type="submit">
           Filter
@@ -73,98 +75,55 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         )}
       </form>
 
-      <div className="card scroll">
-        {rows.length ? (
-          <table>
-            <thead>
-              <tr>
-                <th>Guest</th>
-                <th>Pass</th>
-                <th>Code</th>
-                <th className="num">Amount</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((b) => {
-                const st = bookingState(b);
-                return (
-                  <tr key={b.id}>
-                    <td>
-                      <b>{b.name}</b> <span className="tiny">{b.ref.slice(0, 12)}</span>
-                      <div className="tiny">
-                        <a href={`mailto:${b.email}`}>{b.email}</a>, <a href={`tel:${b.phone}`}>{b.phone}</a>
-                        {b.instagram && (
-                          <>
-                            , <a href={`https://instagram.com/${b.instagram}`} target="_blank" rel="noopener noreferrer">@{b.instagram}</a>
-                          </>
-                        )}
-                      </div>
-                      {b.notes && <div className="tiny">“{b.notes}”</div>}
-                    </td>
-                    <td>
-                      {b.tier_name} × {b.qty}
-                      <div className="tiny">{b.event_title}</div>
-                    </td>
-                    <td>{b.coupon_code ? <b>{b.coupon_code}</b> : <span className="muted">No offer</span>}</td>
-                    <td className="num">
-                      {inr(b.total)}
-                      {b.discount > 0 && <div className="tiny">−{inr(b.discount)}</div>}
-                    </td>
-                    <td>
-                      <span className={`pill ${st}`}>{st === "pending" ? "waiting" : st === "expired" ? "hold ended" : st}</span>
-                      <div className="tiny">
-                        {b.payment_method}, {dateTime(b.created_at)}
-                      </div>
-                      {st === "pending" && <div className="tiny">held until {dateTime(b.hold_until)}</div>}
-                    </td>
-                    <td>
-                      <div className="actions" style={{ justifyContent: "end" }}>
-                        {st === "paid" && <>
-                          <a className="b sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>
-                          {b.email && <a className="b light sm" href={`mailto:${encodeURIComponent(b.email)}?subject=Your%20FREKVNCY%20pass&body=${encodeURIComponent("Your payment is confirmed. Show this QR pass at entry. " + ticketOrigin + "/booking/" + b.ref)}`}>Email pass</a>}
-                        </>}
-                        {st === "pending" && (
-                          <form action={bookingAction}>
-                            <input type="hidden" name="id" value={b.id} />
-                            <input type="hidden" name="op" value="paid" />
-                            <input type="hidden" name="back" value={backTo} />
-                            <button className="b sm" type="submit">
-                              Confirm payment & issue QR
-                            </button>
-                          </form>
-                        )}
-                        {(st === "pending" || st === "expired") && (
-                          <form action={bookingAction}>
-                            <input type="hidden" name="id" value={b.id} />
-                            <input type="hidden" name="op" value="extend" />
-                            <input type="hidden" name="back" value={backTo} />
-                            <button className="b light sm" type="submit">
-                              Hold 24h more
-                            </button>
-                          </form>
-                        )}
-                        {st !== "cancelled" && (
-                          <form action={bookingAction}>
-                            <input type="hidden" name="id" value={b.id} />
-                            <input type="hidden" name="op" value="cancel" />
-                            <input type="hidden" name="back" value={backTo} />
-                            <button className="b danger sm" type="submit">
-                              Cancel
-                            </button>
-                          </form>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : (
-          <p className="muted">No bookings match. Clear the filters to see everything.</p>
-        )}
+      <div className="guest-list">
+        {rows.length === 0 && <div className="card muted">No matching bookings. Try a different filter.</div>}
+        {rows.map(b => {
+          const st = bookingState(b);
+          const number = whatsappNumber(b.phone);
+          const profile = profileLink(b.instagram);
+          const message = st === "paid"
+            ? `Your entry to ${b.event_title} is confirmed. Here’s your private QR pass for ${b.qty} guest(s). ${ticketOrigin}/booking/${b.ref}`
+            : `Your profile has been approved for ${b.event_title}. Please pay ${inr(b.total)} using the payment QR by ${dateTime(b.hold_until)} IST. Send us your payment receipt here for verification.`;
+          function action(op: string, label: string, style = "") {
+            return <form action={bookingAction}>
+              <input type="hidden" name="id" value={b.id} />
+              <input type="hidden" name="op" value={op} />
+              <input type="hidden" name="lookup" value={b.ref.slice(0, 12)} />
+              <input type="hidden" name="back" value={backTo} />
+              <button className={`b sm ${style}`} type="submit">{label}</button>
+            </form>;
+          }
+          return <article key={b.id} className="card guest-row">
+            <div className="guest-top">
+              <span className={`pill ${st}`}>{({review:"Profile review",pending:"Awaiting payment",paid:"Confirmed",cancelled:"Closed",expired:"Expired"})[st]}</span>
+              <span className="tiny">{b.ref.slice(0,12)} · {dateTime(b.created_at)}</span>
+            </div>
+            <div className="guest-body">
+              <div><b>{b.name}</b>
+                <div className="tiny">{b.email}</div>
+                <div className="tiny">{b.phone} {b.city && " · " + b.city}</div>
+                {profile && <a className="profile-link" href={profile} target="_blank" rel="noopener noreferrer">View profile ↗</a>}
+              </div>
+              <div><b>{b.tier_name} × {b.qty}</b><div className="tiny">{b.event_title}</div>
+                <div className="tiny">{mealLabel(b.meals)}</div></div>
+              <div><b>{inr(b.total)}</b><div className="tiny">{b.coupon_code} {b.discount > 0 && "−" + inr(b.discount)}</div>
+                {st === "pending" && <div className="tiny">Due by {dateTime(b.hold_until)}</div>}</div>
+            </div>
+            {b.notes && <p className="tiny">{b.notes}</p>}
+            {st === "pending" && <p className="payment-note">Attach your payment QR in WhatsApp before sending. Confirm only after checking the payment.</p>}
+            {st !== "cancelled" && <div className="actions">
+              {st === "review" && action("approve", "Approve profile")}
+              {st === "paid" && <a className="b light sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>}
+              {number && (st === "pending" || st === "paid") &&
+                <a className="b sm" href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
+                  {st === "paid" ? "Share pass on WhatsApp ↗" : "Request payment on WhatsApp ↗"}
+                </a>}
+              {st === "pending" && action("paid", "Confirm payment & issue QR", "light")}
+              {(st === "pending" || st === "expired") && action("extend", "Renew 24h hold", "light")}
+              {action("cancel", st === "review" ? "Decline" : "Cancel", "danger")}
+            </div>}
+          </article>;
+        })}
       </div>
 
       <details className="card add">

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
 import { normCode, normEmail, quote } from "./pricing";
-import { createOrder, razorpayEnabled } from "./razorpay";
+import { profileLink, whatsappNumber } from "./application";
 import type { BookingRow } from "./types";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -19,16 +19,15 @@ export interface BookingInput {
   email: string;
   phone: string;
   city?: string;
-  instagram?: string;
+  instagram: string;
+  meals: string[];
   notes?: string;
   code?: string;
 }
 
 export type CreateResult =
-  | { ok: true; ref: string; total: number; status: "paid" | "pending"; razorpay?: { orderId: string; keyId: string; amount: number } }
+  | { ok: true; status: "review" }
   | { ok: false; error: string; field?: string };
-
-const RAZORPAY_HOLD_MIN = 20;
 
 export async function createBooking(input: BookingInput): Promise<CreateResult> {
   if (!Number.isSafeInteger(input.qty) || input.qty < 1) return { ok: false, error: "Choose a whole number of passes." };
@@ -37,18 +36,19 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const phone = (input.phone || "").trim();
   if (name.length < 2) return { ok: false, error: "Add your full name.", field: "name" };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Add an email address we can send your pass to.", field: "email" };
-  if (phone.replace(/\D/g, "").length < 10) return { ok: false, error: "Add a 10-digit phone number.", field: "phone" };
+  if (!whatsappNumber(phone)) return { ok: false, error: "Enter a valid WhatsApp number.", field: "phone" };
+  const profile = profileLink(input.instagram);
+  if (!profile) return { ok: false, error: "Add your Instagram @handle or a social profile link.", field: "profile" };
+  if (!Array.isArray(input.meals) || input.meals.length !== input.qty ||
+      input.meals.some(m => m !== "veg" && m !== "nonveg")) {
+    return { ok: false, error: "Choose veg or non-veg for each guest.", field: "meals" };
+  }
 
   const event = await getEventBySlug(input.eventSlug);
   if (!event || !event.ticketing) return { ok: false, error: "Passes for this event aren't on sale." };
 
-  const online = razorpayEnabled();
   const client = await db();
   const tx = await client.transaction("write");
-  let ref = "";
-  let total = 0;
-  let status: "paid" | "pending" = "pending";
-  let id = "";
   try {
     const qt = await quote(
       { eventId: event.id, tierId: input.tierId, qty: input.qty, code: input.code, email, phone },
@@ -62,23 +62,15 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
       await tx.rollback();
       return { ok: false, error: qt.couponError, field: "code" };
     }
-    total = qt.total;
-    status = total === 0 ? "paid" : "pending";
-    const holdMs = online ? RAZORPAY_HOLD_MIN * 60_000 : Number(process.env.MANUAL_HOLD_HOURS || 24) * 3600_000;
-    const now = new Date();
-    id = "bk_" + randomBytes(16).toString("hex");
-    ref = makeRef();
     await tx.execute({
-      sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes,
-              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, paid_at, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes, meals,
+              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'review','manual',?)`,
       args: [
-        id, ref, event.id, input.tierId, Math.floor(input.qty), name, email, phone,
-        (input.city || "").trim(), (input.instagram || "").trim().replace(/^@/, ""), (input.notes || "").trim().slice(0, 600),
+        "bk_" + randomBytes(16).toString("hex"), makeRef(), event.id, input.tierId, input.qty, name, email, phone,
+        (input.city || "").trim(), profile, (input.notes || "").trim().slice(0, 600), input.meals.join(","),
         qt.unit, qt.subtotal, qt.discount, qt.total, qt.coupon?.id ?? null, qt.coupon?.code ?? null,
-        status, total === 0 ? "free" : online ? "razorpay" : "manual",
-        status === "paid" ? null : new Date(now.getTime() + holdMs).toISOString(),
-        status === "paid" ? now.toISOString() : null, now.toISOString(),
+        new Date().toISOString(),
       ],
     });
     await tx.commit();
@@ -88,18 +80,38 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
     return { ok: false, error: "We couldn't save your booking. Try again in a moment." };
   }
 
-  if (status === "pending" && online) {
-    try {
-      const order = await createOrder(total, ref, { booking: ref, event: event.slug });
-      await run(`UPDATE bookings SET razorpay_order_id = ? WHERE id = ?`, [order.id, id]);
-      return { ok: true, ref, total, status, razorpay: { orderId: order.id, keyId: process.env.RAZORPAY_KEY_ID!, amount: order.amount } };
-    } catch (err) {
-      console.error(err);
-      await run(`UPDATE bookings SET status = 'cancelled' WHERE id = ?`, [id]);
-      return { ok: false, error: "Online payment isn't available right now. Try again shortly." };
+  return { ok: true, status: "review" };
+}
+
+// Approval starts the hold. Recheck capacity, code limits and price under the same lock.
+export async function approveProfile(id: string, renew = false) {
+  const tx = await (await db()).transaction("write");
+  try {
+    const result = await tx.execute({ sql: "SELECT * FROM bookings WHERE id = ?", args: [id] });
+    const b = result.rows[0] as unknown as BookingRow | undefined;
+    if (!b || b.status !== (renew ? "pending" : "review")) {
+      await tx.rollback();
+      return "This application has already changed. Refresh to see its status.";
     }
+    const now = new Date();
+    if (!renew || !b.hold_until || b.hold_until <= now.toISOString()) {
+      const qt = await quote({ eventId: b.event_id, tierId: b.tier_id, qty: b.qty,
+        email: b.email, phone: b.phone, code: b.coupon_code || "" }, tx);
+      if (!qt.ok || qt.couponError || qt.total !== b.total || (qt.coupon?.id ?? null) !== b.coupon_id) {
+        await tx.rollback();
+        return qt.error || qt.couponError || "Price or discount changed. Request a fresh application.";
+      }
+    }
+    const free = b.total === 0;
+    const until = new Date(now.getTime() + 86400000).toISOString();
+    await tx.execute({ sql: "UPDATE bookings SET status=?, hold_until=?, paid_at=?, payment_method=? WHERE id=?",
+      args: [free ? "paid" : "pending", free ? null : until, free ? now.toISOString() : null, free ? "free" : "manual", id] });
+    await tx.commit();
+    return null;
+  } catch (err) {
+    await tx.rollback();
+    throw err;
   }
-  return { ok: true, ref, total, status };
 }
 
 export async function getBookingByRef(ref: string) {

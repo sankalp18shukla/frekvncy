@@ -2,14 +2,16 @@ import Link from "next/link";
 import { bookingState, couponStats, listBookings } from "@/lib/admin-data";
 import { isUpcoming, listEvents, tierViews } from "@/lib/events";
 import { dateRange, dateTime, inr } from "@/lib/format";
-import { razorpayEnabled } from "@/lib/razorpay";
+import Icon from "./Icon";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function Overview() {
+  await requireAdmin();
   const events = (await listEvents({ includeDrafts: true })).filter((e) => e.ticketing);
   const live = events.filter(isUpcoming).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   const focus = live[0] ?? events[0] ?? null;
   const tiers = focus ? await tierViews(focus.id) : [];
-  const bookings = focus ? await listBookings({ event: focus.id }) : [];
+  const bookings = focus ? await listBookings({ event: focus.id, limit: 2000 }) : [];
   const paid = bookings.filter((b) => b.status === "paid");
   const pending = bookings.filter((b) => bookingState(b) === "pending");
   const revenue = paid.reduce((s, b) => s + b.total, 0);
@@ -18,86 +20,67 @@ export default async function Overview() {
   const referrals = (await couponStats()).filter((c) => c.paid_bookings > 0 || c.pending_bookings > 0).slice(0, 8);
   const recent = (await listBookings({ limit: 8 })).slice(0, 8);
 
+  const review = bookings.filter(b => b.status === "review");
+  const meals = paid.flatMap(b => b.meals?.split(",") ?? []);
+  const veg = meals.filter(m => m === "veg").length;
+  const due = pending.reduce((s, b) => s + b.total, 0);
+  const metrics = [
+    ["guests", "To review", review.length, "review"],
+    ["clock", "Awaiting payment", pending.length, "pending"],
+    ["ticket", "Confirmed passes", passes + " / " + capacity, "paid"],
+    ["cash", "Collected", inr(revenue), "paid"],
+  ] as const;
+
   return (
     <>
-      <h1>Overview</h1>
-      <p className="sub">
-        {focus ? (
-          <>
-            {focus.title}, {dateRange(focus.starts_on, focus.ends_on)}. <Link href={`/admin/events/${focus.id}`}>Edit passes</Link>
-          </>
-        ) : (
-          "No ticketed events yet. Create one under Events and passes."
-        )}
-        {!razorpayEnabled() && " Online payment is off, so guests pay by UPI and you mark bookings paid."}
-      </p>
-
-      {focus && (
-        <>
-          <div className="grid g4">
-            <div className="card stat">
-              <b>{inr(revenue)}</b>
-              <span>Collected</span>
-            </div>
-            <div className="card stat">
-              <b>
-                {passes}
-                <span style={{ fontSize: "1rem", color: "var(--soft)" }}> / {capacity}</span>
-              </b>
-              <span>Passes confirmed</span>
-            </div>
-            <div className="card stat">
-              <b>{pending.reduce((s, b) => s + b.qty, 0)}</b>
-              <span>
-                Passes held, waiting for payment{" "}
-                {pending.length > 0 && <Link href={`/admin/bookings?event=${focus.id}&status=pending`}>Review</Link>}
-              </span>
-            </div>
-            <div className="card stat">
-              <b>{inr(pending.reduce((s, b) => s + b.total, 0))}</b>
-              <span>Due on held bookings</span>
-            </div>
+      <div className="head page-title">
+        <h1>Overview</h1>
+        <Link className="b" href="/admin/bookings?status=review">Review applications <Icon name="arrow" /></Link>
+      </div>
+      {focus ? <>
+        <section className="adm-hero">
+          <img src={focus.cover_image || "/media/bus-road.webp"} alt="" />
+          <div><span className="rail-label">{focus.published ? isUpcoming(focus) ? "Upcoming event" : "Past event" : "Draft"}</span>
+            <h2>{focus.title}</h2>
+            <div className="event-meta"><Icon name="date" /> {dateRange(focus.starts_on,focus.ends_on)} <span>{focus.city}</span></div>
           </div>
-
-          <div className="card">
-            <h2>Passes left</h2>
-            <div className="grid" style={{ gap: 20 }}>
-              {tiers.map((t) => (
-                <div key={t.id}>
-                  <div className="head" style={{ marginBottom: 6 }}>
-                    <b>
-                      {t.name} <span className="muted">{inr(t.price)}</span>
-                    </b>
-                    <span className="tiny">
-                      <span className={`pill ${t.state === "on_sale" ? "on" : t.state === "sold_out" ? "off" : ""}`}>{t.state.replace("_", " ")}</span>{" "}
-                      {t.remaining} of {t.quantity} left
-                    </span>
-                  </div>
-                  <div className="bar" aria-hidden="true">
-                    <i className="s" style={{ width: `${(t.sold / Math.max(1, t.quantity)) * 100}%` }} />
-                    <i className="h" style={{ width: `${(t.held / Math.max(1, t.quantity)) * 100}%` }} />
-                  </div>
-                  <div className="legend">
-                    <span>
-                      <i style={{ background: "var(--accent)" }} />
-                      {t.sold} paid
-                    </span>
-                    <span>
-                      <i style={{ background: "#e8a87c" }} />
-                      {t.held} held
-                    </span>
-                  </div>
-                </div>
-              ))}
+          <Link className="b" href={`/admin/events/${focus.id}`}>Edit event ↗</Link>
+        </section>
+        <div className="metrics">
+          {metrics.map(([icon,label,value,state])=>
+            <Link key={icon} className="card metric" href={`/admin/bookings?event=${focus.id}&status=${state}`}>
+              <span><i><Icon name={icon} /></i>{label}</span>
+              <b>{value}</b>
+            </Link>)}
+        </div>
+        <div className="overview-row">
+          <section className="card">
+            <div className="head"><h2>Pass availability</h2><Link className="tiny" href={`/admin/events/${focus.id}`}>Manage passes ↗</Link></div>
+            {tiers.map(t => <div className="tier-line" key={t.id}>
+              <div className="head"><b>{t.name} <span className="tiny">{inr(t.price)}</span></b>
+                <span className="tiny">{t.remaining} of {t.quantity} left · {t.state.replaceAll("_"," ")}</span>
+              </div>
+              <div className="bar"><i className="s" style={{ width: 100*t.sold/Math.max(t.quantity,1)+"%" }} />
+                <i className="h" style={{ width: 100*t.held/Math.max(t.quantity,1)+"%" }} /></div>
+              <div className="legend"><span><i style={{background:"var(--accent)"}} />{t.sold} paid</span><span><i style={{background:"#e8a87c"}} />{t.held} held</span></div>
+            </div>)}
+            <div className="due">Awaiting payment <b>{inr(due)}</b></div>
+          </section>
+          <section className="card">
+            <h2>Meal preferences</h2>
+            <div className="meal-ring">
+              <div style={{ background: `conic-gradient(#287766 ${100*veg/Math.max(1,passes)}%, #c2634e 0 ${100*meals.length/Math.max(1,passes)}%, #eee9e6 0)` }}>
+                <b>{passes}<small>Confirmed</small></b>
+              </div>
+              <dl><dt>Veg</dt><dd>{veg}</dd><dt>Non-veg</dt><dd>{meals.length-veg}</dd><dt>Unspecified</dt><dd>{passes-meals.length}</dd></dl>
             </div>
-          </div>
-        </>
-      )}
-
+          </section>
+        </div>
+      </> : <Link className="b" href="/admin/events">Create your first event</Link>}
       <div className="grid g2">
-        <div className="card">
+        <div className="card scroll">
           <div className="head">
-            <h2>Codes bringing people in</h2>
+            <h2>Referral performance</h2>
             <Link className="b light sm" href="/admin/coupons">
               All codes
             </Link>
@@ -130,10 +113,10 @@ export default async function Overview() {
               </tbody>
             </table>
           ) : (
-            <p className="muted">No code has been used yet. Create referral codes for your crew under Codes and referrals.</p>
+            <p className="muted">Code usage and revenue will appear here after the first redemption.</p>
           )}
         </div>
-        <div className="card">
+        <div className="card scroll">
           <div className="head">
             <h2>Latest bookings</h2>
             <Link className="b light sm" href="/admin/bookings">

@@ -153,7 +153,7 @@ async function seed(client: Database) {
       { q: "Can I come on my own?", a: "Yes. Most people do. FREKVNCY is built around meeting people offline, and the road trip is the easiest place to start." },
       { q: "What's the difference between early bird and standard?", a: "Same trip, same everything. Early bird passes are ₹6,999 and there are only a few of them. When they're gone, passes are ₹7,999." },
       { q: "Is transport included?", a: "The trip from Lucknow to Bhimtal and back is part of the plan. Exact vehicles and pickup points are shared with confirmed guests." },
-      { q: "How is my place confirmed?", a: "After you reserve, follow the payment instructions on your booking page. Once the team confirms payment, your QR pass appears on that same page." },
+      { q: "How is my place confirmed?", a: "We review your profile first. If approved, you’ll receive a payment QR on WhatsApp. After the team verifies your payment, we’ll send your entry pass to the same number." },
       { q: "Can I use a friend's code?", a: "Yes. Enter it at checkout. Referral and discount codes apply to the pass price, and some codes are limited to specific people or a set number of uses." },
       { q: "What if I can't make it?", a: "Write to us as early as you can. Passes can be transferred to a friend before the trip; refunds depend on how close to the date you cancel." },
     ],
@@ -228,7 +228,15 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
   }
   const client: Database = /^postgres(ql)?:/.test(url) ? postgresDb(url) : createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
   const ready = (async () => {
-    if (!client.migrated) await client.batch(SCHEMA, "write");
+    if (!client.migrated) {
+      await client.batch(SCHEMA, "write");
+      if (/^postgres(ql)?:/.test(url)) {
+        await client.execute("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS meals TEXT");
+      } else {
+        const columns = await client.execute("PRAGMA table_info(bookings)");
+        if (!columns.rows.some(c => c.name === "meals")) await client.execute("ALTER TABLE bookings ADD COLUMN meals TEXT");
+      }
+    }
     await seed(client);
   })();
   return { url, client, ready };
@@ -236,8 +244,14 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
 
 export async function db(): Promise<Database> {
   if (globalThis.__frekDb?.url !== url) globalThis.__frekDb = init();
-  await globalThis.__frekDb.ready;
-  return globalThis.__frekDb.client;
+  const connection = globalThis.__frekDb;
+  try {
+    await connection.ready;
+    return connection.client;
+  } catch (error) {
+    if (globalThis.__frekDb === connection) globalThis.__frekDb = undefined;
+    throw error;
+  }
 }
 
 /** Convert libsql rows into plain objects. */

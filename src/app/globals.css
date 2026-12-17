@@ -1236,12 +1236,12 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
 .ticket .ref { font-size: clamp(1.45rem, 7vw, 2.6rem); overflow-wrap: anywhere; }
 .ticket dd { overflow-wrap: anywhere; }
 
-.offer-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
-.offer-choice legend { width: 100%; padding: 0; margin-bottom: 10px; font-size: .9rem; font-weight: 600; }
-.offer-choice legend span { float: right; font-size: .78rem; opacity: .7; font-weight: 400; }
-.offer-choice > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(116px,100%), 1fr)); gap: 8px; }
-.offer-choice label { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border: 1px solid #5c0a1b55; border-radius: 12px; font-size: .88rem; font-weight: 600; cursor: pointer; }
-.offer-choice input { margin: 0; accent-color: var(--wine); }
-.offer-choice label:has(:checked) { border-color: var(--wine); background: #5c0a1b10; }
-.offer-choice label:has(:focus-visible) { outline: 2px solid var(--wine); outline-offset: 2px; }
+.meal-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.meal-choice legend { width: 100%; padding: 0; margin-bottom: 10px; font-size: .9rem; font-weight: 600; }
+.meal-choice legend span { float: right; font-size: .78rem; opacity: .7; font-weight: 400; }
+.meal-choice > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(116px,100%), 1fr)); gap: 8px; }
+.meal-choice label { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border: 1px solid #5c0a1b55; border-radius: 12px; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.meal-choice input { margin: 0; accent-color: var(--wine); }
+.meal-choice label:has(:checked) { border-color: var(--wine); background: #5c0a1b10; }
+.meal-choice label:has(:focus-visible) { outline: 2px solid var(--wine); outline-offset: 2px; }
 .code-row input { min-width: 0; }

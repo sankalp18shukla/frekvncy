@@ -7,10 +7,10 @@ export default function LoginForm() {
   const [state, action, pending] = useActionState(login, null as { error?: string } | null);
   return (
     <div className="adm-login">
+      <div className="login-art"><img src="/brand/logo-word.png" alt="FREKVNCY" /></div>
       <form action={action}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo-word.png" alt="FREKVNCY" />
-        <b>Team sign in</b>
+        <span className="rail-label">FREKVNCY / Admin</span>
+        <h1>Team sign in</h1>
         <label htmlFor="pw" style={{ fontSize: 14 }}>
           Admin password
         </label>

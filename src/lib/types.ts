@@ -91,7 +91,7 @@ export interface CouponRow {
   created_at: string;
 }
 
-export type BookingStatus = "pending" | "paid" | "cancelled";
+export type BookingStatus = "review" | "pending" | "paid" | "cancelled";
 
 export interface BookingRow {
   id: string;
@@ -104,6 +104,7 @@ export interface BookingRow {
   phone: string;
   city: string;
   instagram: string;
+  meals: string | null;
   notes: string;
   unit_price: number;
   subtotal: number;

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
-import { makeRef, markPaid } from "@/lib/bookings";
+import { approveProfile, makeRef, markPaid } from "@/lib/bookings";
 import { ensurePhotos, slots, validPhoto } from "@/lib/photos";
 import { db, newId, q1, run } from "@/lib/db";
 import { normCode } from "@/lib/pricing";
@@ -154,9 +154,8 @@ export async function saveCoupon(f: FormData) {
   const path = id ? `/admin/coupons/${id}` : "/admin/coupons";
   const owner = str(f, "owner_name");
   const value = Number(str(f, "discount_value"));
-  if (!Number.isInteger(value) || value < 1 || value > 100 || str(f, "discount_type") === "flat") {
-    back(path, "Enter a whole percentage from 1% to 100%.", true);
-  }
+  const type = str(f, "discount_type") === "flat" ? "flat" : "percent";
+  if (!Number.isSafeInteger(value) || value <= 0 || (type === "percent" && value > 100)) back(path, "Enter a discount above zero (and at most 100%).", true);
   let code = normCode(str(f, "code"));
   if (!code) {
     const stem = owner ? owner.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) : "FRK";
@@ -167,7 +166,7 @@ export async function saveCoupon(f: FormData) {
   if (clash) back(path, `The code ${code} already exists.`, true);
 
   const vals = [
-    code, str(f, "kind") === "referral" ? "referral" : "coupon", owner, str(f, "owner_contact"), "percent", value,
+    code, str(f, "kind") === "referral" ? "referral" : "coupon", owner, str(f, "owner_contact"), type, value,
     intOrNull(f, "max_uses"), intOrNull(f, "per_person_limit"), str(f, "allowed_emails"),
     str(f, "event_id") || null, str(f, "tier_id") || null, Math.max(1, int(f, "min_qty", 1)),
     istToIso(str(f, "starts_at")), istToIso(str(f, "ends_at")), bool(f, "active"), str(f, "note"),
@@ -177,13 +176,13 @@ export async function saveCoupon(f: FormData) {
       `UPDATE coupons SET code=?, kind=?, owner_name=?, owner_contact=?, discount_type=?, discount_value=?, max_uses=?, per_person_limit=?, allowed_emails=?, event_id=?, tier_id=?, min_qty=?, starts_at=?, ends_at=?, active=?, note=? WHERE id=?`,
       [...vals, id],
     );
-    back(path, `${code} saved with ${value}% off.`);
+    back(path, `${code} saved.`);
   }
   await run(
     `INSERT INTO coupons (code, kind, owner_name, owner_contact, discount_type, discount_value, max_uses, per_person_limit, allowed_emails, event_id, tier_id, min_qty, starts_at, ends_at, active, note, id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [...vals, newId("cp_")],
   );
-  back("/admin/coupons", `${code} created with ${value}% off.`);
+  back("/admin/coupons", `${code} created.`);
 }
 
 export async function toggleCoupon(f: FormData) {
@@ -210,14 +209,18 @@ export async function bookingAction(f: FormData) {
   const id = str(f, "id");
   const op = str(f, "op");
   const to = str(f, "back") || "/admin/bookings";
+  if (op === "approve" || op === "extend") {
+    const error = await approveProfile(id, op === "extend");
+    if (error) back(to, error, true);
+    back("/admin/bookings?q=" + encodeURIComponent(str(f, "lookup")), op === "approve" ? "Profile approved. Open WhatsApp to contact the guest." : "Hold renewed for 24 hours.");
+  }
   if (op === "paid") {
     const confirmed = await markPaid({ id });
     if (!confirmed) back(to, "This hold is no longer active. Check availability before renewing.", true);
   }
   else if (op === "cancel") await run(`UPDATE bookings SET status = 'cancelled', hold_until = NULL WHERE id = ?`, [id]);
-  else if (op === "extend")
-    await run(`UPDATE bookings SET status = 'pending', hold_until = ? WHERE id = ? AND status <> 'paid'`, [new Date(Date.now() + 24 * 3600_000).toISOString(), id]);
-  back(to, op === "paid" ? "Payment confirmed. The QR pass is ready to share." : op === "cancel" ? "Booking cancelled; its passes are back on sale." : "Hold extended by 24 hours.");
+  back(op === "paid" ? "/admin/bookings?q=" + encodeURIComponent(str(f, "lookup")) : to,
+    op === "paid" ? "Payment confirmed. The QR pass is ready to share." : "Application closed.");
 }
 
 export async function addOfflineBooking(f: FormData) {

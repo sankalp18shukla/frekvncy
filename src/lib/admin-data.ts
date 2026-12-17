@@ -41,7 +41,7 @@ export async function listBookings(f: { event?: string; status?: string; q?: str
     where.push("b.event_id = ?");
     args.push(f.event);
   }
-  if (f.status === "paid" || f.status === "cancelled") {
+  if (f.status === "review" || f.status === "paid" || f.status === "cancelled") {
     where.push("b.status = ?");
     args.push(f.status);
   } else if (f.status === "pending") {
@@ -66,7 +66,7 @@ export async function listBookings(f: { event?: string; status?: string; q?: str
   );
 }
 
-export function bookingState(b: Pick<BookingRow, "status" | "hold_until">): "paid" | "pending" | "expired" | "cancelled" {
+export function bookingState(b: Pick<BookingRow, "status" | "hold_until">): "review" | "paid" | "pending" | "expired" | "cancelled" {
   if (b.status === "pending" && (!b.hold_until || b.hold_until <= new Date().toISOString())) return "expired";
   return b.status;
 }

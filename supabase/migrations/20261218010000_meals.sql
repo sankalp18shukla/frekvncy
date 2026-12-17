@@ -1,0 +1,1 @@
+ALTER TABLE frekvncy.bookings ADD COLUMN IF NOT EXISTS meals TEXT;

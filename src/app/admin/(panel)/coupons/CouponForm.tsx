@@ -27,15 +27,17 @@ export default function CouponForm({ c, events, tiers }: { c?: CouponRow; events
           <input name="owner_contact" defaultValue={c?.owner_contact} />
         </label>
       </div>
-      <div className="grid g3">
+      <div className="grid g4">
         <label className="f">
-          Discount (%)
-          <small>{c?.discount_type === "flat" ? "Previously ₹" + c.discount_value + " off. Enter a percentage to convert this code." : "1–100% off the booking total"}</small>
-          <span className="percent-input">
-            <input name="discount_value" type="number" min={1} max={100} step={1}
-              defaultValue={c?.discount_type === "flat" ? "" : c?.discount_value ?? 10} required />
-            <span aria-hidden="true">%</span>
-          </span>
+          Discount
+          <input name="discount_value" type="number" min={1} defaultValue={c?.discount_value ?? 10} required />
+        </label>
+        <label className="f">
+          Discount type
+          <select name="discount_type" defaultValue={c?.discount_type ?? "percent"}>
+            <option value="percent">Percentage (%)</option>
+            <option value="flat">Fixed amount (₹)</option>
+          </select>
         </label>
         <label className="f">
           Total uses allowed <small>blank = unlimited</small>

@@ -18,7 +18,7 @@ import RouteStory from "@/components/RouteStory";
 import { eventImage, media } from "@/content/media";
 import { getEventBySlug, isUpcoming, stateLabel, tierViews } from "@/lib/events";
 import { dateRange, inr, site } from "@/lib/format";
-import { razorpayEnabled } from "@/lib/razorpay";
+
 import { RIDE, ROUTE_MAPS_URL } from "@/lib/route";
 
 export const dynamic = "force-dynamic";
@@ -301,7 +301,7 @@ export default async function EventPage({ params }: Props) {
           <div className="wrap passes">
             <div className="passes-intro">
               <h2>Get your pass</h2>
-              <p className="lede">Places are limited, so the group stays small enough to know everyone by the first night.</p>
+              <p className="lede">Apply with your social profile. If approved, you’ll get a payment QR on WhatsApp. We’ll send your entry pass there once payment is verified.</p>
               {trip && (
                 <p className="dim">
                   Early bird passes are {inr(tiers.find((t) => t.sort === 0)?.price ?? 6999)} until they run out. After that, passes are{" "}
@@ -317,7 +317,7 @@ export default async function EventPage({ params }: Props) {
                 <p>Online booking is coming soon. Contact the team for passes.</p>
                 <a className="btn" href={`mailto:${site.email}?subject=${encodeURIComponent(event.title + " passes")}`}>Email the team ↗</a>
               </div>
-            ) : pub.length ? <Checkout eventSlug={event.slug} eventTitle={event.title} tiers={pub} online={razorpayEnabled()} /> : <div className="closed">Passes will be announced soon.</div>}
+            ) : pub.length ? <Checkout eventSlug={event.slug} tiers={pub} /> : <div className="closed">Passes will be announced soon.</div>}
           </div>
         </section>
       ) : !upcoming ? (
@@ -345,7 +345,7 @@ export default async function EventPage({ params }: Props) {
               {d.faq.map((f) => (
                 <details key={f.q}>
                   <summary>{f.q}</summary>
-                  <p>{f.a}</p>
+                  <p>{road && f.a.startsWith("After you reserve, follow the payment instructions") ? "We review your profile first. If approved, you’ll receive a payment QR on WhatsApp. After the team verifies your payment, we’ll send your entry pass to the same number." : f.a}</p>
                 </details>
               ))}
             </div>
