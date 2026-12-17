@@ -921,10 +921,10 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
 .trip-story-photos figure { width: 100%; margin: 0; }
 .trip-story-photos figure:nth-child(even) { grid-column: 3; }
 .trip-story-photos figure:nth-child(odd) { grid-column: 1; }
-.trip-story-photos img { display: block; width: 100%; height: clamp(145px, min(18vw, 29svh), 300px); object-fit: cover; border-radius: 10px; }
+.trip-story-photos img { display: block; width: 100%; height: clamp(145px, min(18vw, 29svh), 300px); object-fit: cover; border-radius: 0; }
 .trip-story-photos figcaption { margin-top: 9px; color: var(--cream-dim); text-align: center; font: italic 1.14rem/1.2 var(--serif); }
 .trip-story-summary { max-width: 1170px; margin-top: clamp(82px,11vw,150px); display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(36px,5vw,80px); align-items: center; }
-.trip-story-summary img { width: 100%; height: auto; min-height: 0; aspect-ratio: 1.06; object-fit: cover; border-radius: 12px; }
+.trip-story-summary img { width: 100%; height: auto; min-height: 0; aspect-ratio: 1.06; object-fit: cover; border-radius: 0; }
 .trip-story-summary .lede { font: clamp(1.7rem,2.45vw,2.7rem)/1.14 var(--serif); margin: 0 0 32px; text-wrap: pretty; }
 .trip-story-summary li span { text-align: right; }
 
@@ -949,7 +949,9 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
 .town circle { fill: #671f25; stroke: #ffe1aa; stroke-width: 2; }
 .town.passed circle { fill: #fff1ca; }
 .town text { fill: #ffecd5; stroke: #470918; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; font: 500 20px var(--sans); }
-.town.end text { font: 600 34px var(--serif); }
+.town.end text { fill: #ffca70; font: 700 38px var(--serif); }
+.town.end circle { fill: #ffca70; stroke: #601722; stroke-width: 3; }
+.town.end .terminal-ring { fill: none; stroke: #ffca70; stroke-width: 1.6; }
 .ride-atlas { position: relative; }
 .bus-on-map {
   display: block;
@@ -992,7 +994,7 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
   .trip-story-photos figure:nth-child(n) img { height: min(37vw,21svh); }
   .trip-story-photos figcaption { font-size: .94rem; }
   .trip-story-summary { grid-template-columns: 1fr; }
-  .trip-story-summary img { aspect-ratio: 4/3; height: auto; border-radius: 10px; }
+  .trip-story-summary img { aspect-ratio: 4/3; height: auto; border-radius: 0; }
   .trip-story-summary { gap: 26px; }
   .trip-story-summary li { font-size: .88rem; }
   .ride-map { grid-template-columns: 1fr; gap: 10px; }
@@ -1003,7 +1005,7 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
   .fire-hand.chai-upright { left: 53%; --size: min(51%,46cqh); bottom: -5%; }
 }
 
-.midnight-toast { height: 475svh; --reach: 0; --clink: 0; }
+.midnight-toast { height: 255svh; --reach: 0; --clink: 0; }
 .toast-stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
 .toast-glass {
   position: absolute;
@@ -1167,7 +1169,7 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
     repeating-radial-gradient(circle, #05040b55 0 1px, #ffe8d538 1.8px, transparent 3.4px),
     repeating-conic-gradient(from 30deg, #100e15 0deg, #302832 28deg, #89787c 43deg, #241d23 60deg, #100e15 90deg);
   box-shadow: inset 0 0 0 3px #181319, inset 0 0 0 4px #6f6060, 0 8px 22px #1303068c;
-  translate: 32% 0;
+  translate: var(--slide, 32%) 0;
 }
 .road-dj .smallcaps { display: flex; gap: 14px; align-items: center; }
 .dj-bars { display: flex; align-items: center; gap: 3px; }
@@ -1175,7 +1177,18 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
 @keyframes disc-play { to { rotate: 1turn; } }
 @keyframes deck-level { 0%,100% { scale: 1 .32; } 38% { scale: 1 1; } 72% { scale: 1 .6; } }
 @media (prefers-reduced-motion: no-preference) {
-  .road-dj[data-playing] .dj-vinyl { animation: disc-play 6s linear infinite; }
+  .dj-vinyl { animation: disc-play 6s linear infinite paused; translate: var(--slide, 0%) 0; }
+  .road-dj[data-playing] .dj-vinyl { animation-play-state: running; }
+  @supports (animation-timeline: view()) {
+    .dj-sleeve { view-timeline: --sleeve block; }
+    @keyframes slide-record { from { translate: 0 0; } to { translate: 32% 0; } }
+    .dj-vinyl {
+      animation: slide-record ease-in-out both, disc-play 6s linear infinite;
+      animation-timeline: --sleeve, auto;
+      animation-range: cover 6svh cover 54svh, normal;
+      animation-play-state: running, paused;
+    }
+  }
   .road-dj[data-playing] .dj-bars i { animation-name: deck-level; animation-iteration-count: infinite; }
 }
 @media (max-width: 680px) {
@@ -1217,3 +1230,8 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
   body:has(.launch-hold) .nav-logo .wordmark { width: 34vw; height: auto; }
   body:has(.launch-hold) .nav-right .btn { padding: .65rem .7rem; font-size: .8rem; }
 }
+
+.qr-pass { display: grid; justify-items: center; gap: 10px; text-decoration: underline; }
+.qr-pass img { max-width: 100%; height: auto; border-radius: 12px; }
+.ticket .ref { font-size: clamp(1.45rem, 7vw, 2.6rem); overflow-wrap: anywhere; }
+.ticket dd { overflow-wrap: anywhere; }

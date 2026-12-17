@@ -10,7 +10,7 @@ export default function ParallaxImg({ src, alt, className = "", style, children 
   return (
     <div className={className} ref={ref}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" style={style} />
+      <img src={src} alt={alt} loading="eager" fetchPriority="low" style={style} />
       {children}
     </div>
   );

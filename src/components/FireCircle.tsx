@@ -20,7 +20,7 @@ export default function FireCircle({ children,images }: { children: ReactNode; i
         <div className="firecircle-copy">{children}</div>
         <div className="fire-scene" role="img" aria-label="Four hands gather around a bonfire: two warming up, one roasting paneer and one holding a cup of chai.">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="scene-photo" src={images["trip-fire-center"]} alt="" width="1500" height="1000" loading="lazy" />
+          <img className="scene-photo" src={images["trip-fire-center"]} alt="" width="1500" height="1000" loading="eager" fetchPriority="low" />
           {hands.map(({ className, width, height }) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -30,7 +30,7 @@ export default function FireCircle({ children,images }: { children: ReactNode; i
               alt=""
               width={width}
               height={height}
-              loading="lazy"
+              loading="eager" fetchPriority="low"
             />
           ))}
         </div>

@@ -14,8 +14,7 @@ export default function MidnightToast({image}:{image:string}) {
   const [active, setActive] = useState(false);
   useScrollProgress(ref, "pin", p => {
     const style = ref.current!.style;
-    // Keep the toast travel fixed as the celebration hold grows.
-    const toast = Math.min(1, p * ref.current!.offsetHeight / (1.8 * window.innerHeight));
+    const toast = Math.min(1, p / .85);
     const approach = .52 + .48 * ease(toast / .42);
     const retreat = ease((toast - .46) / .37);
     style.setProperty("--reach", String(approach - retreat));

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { db, newId, q1, run } from "./db";
+import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
 import { normCode, normEmail, quote } from "./pricing";
 import { createOrder, razorpayEnabled } from "./razorpay";
@@ -7,7 +7,7 @@ import type { BookingRow } from "./types";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function makeRef(): string {
-  const b = randomBytes(6);
+  const b = randomBytes(26);
   return "FRK-" + Array.from(b, (x) => ALPHABET[x % ALPHABET.length]).join("");
 }
 
@@ -31,6 +31,7 @@ export type CreateResult =
 const RAZORPAY_HOLD_MIN = 20;
 
 export async function createBooking(input: BookingInput): Promise<CreateResult> {
+  if (!Number.isSafeInteger(input.qty) || input.qty < 1) return { ok: false, error: "Choose a whole number of passes." };
   const name = (input.name || "").trim();
   const email = normEmail(input.email);
   const phone = (input.phone || "").trim();
@@ -65,7 +66,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
     status = total === 0 ? "paid" : "pending";
     const holdMs = online ? RAZORPAY_HOLD_MIN * 60_000 : Number(process.env.MANUAL_HOLD_HOURS || 24) * 3600_000;
     const now = new Date();
-    id = newId("bk_");
+    id = "bk_" + randomBytes(16).toString("hex");
     ref = makeRef();
     await tx.execute({
       sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes,
@@ -119,5 +120,9 @@ export async function markPaid(where: { id?: string; orderId?: string }, payment
       [now, paymentId ?? null, where.orderId],
     );
   }
-  return run(`UPDATE bookings SET status = 'paid', paid_at = ?, hold_until = NULL WHERE id = ? AND status <> 'paid'`, [now, where.id!]);
+  return q1<{ id: string }>(
+    `UPDATE bookings SET status = 'paid', paid_at = ?, hold_until = NULL
+     WHERE id = ? AND status = 'pending' AND hold_until > ? RETURNING id`,
+    [now, where.id!, now],
+  );
 }

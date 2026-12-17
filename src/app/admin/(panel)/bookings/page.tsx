@@ -1,3 +1,5 @@
+import { requireAdmin } from "@/lib/auth";
+import { ticketOrigin } from "@/lib/ticket";
 import Link from "next/link";
 import { bookingState, listBookings } from "@/lib/admin-data";
 import { q } from "@/lib/db";
@@ -8,6 +10,7 @@ import { addOfflineBooking, bookingAction } from "../../actions";
 import Flash from "../Flash";
 
 export default async function BookingsAdmin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const filters = { event: sp.event || "", status: sp.status || "", q: (sp.q || "").trim() };
   const [rows, events, tiers] = await Promise.all([
@@ -89,7 +92,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                 return (
                   <tr key={b.id}>
                     <td>
-                      <b>{b.name}</b> <span className="tiny">{b.ref}</span>
+                      <b>{b.name}</b> <span className="tiny">{b.ref.slice(0, 12)}</span>
                       <div className="tiny">
                         <a href={`mailto:${b.email}`}>{b.email}</a>, <a href={`tel:${b.phone}`}>{b.phone}</a>
                         {b.instagram && (
@@ -118,13 +121,17 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                     </td>
                     <td>
                       <div className="actions" style={{ justifyContent: "end" }}>
-                        {st !== "paid" && (
+                        {st === "paid" && <>
+                          <a className="b sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>
+                          {b.email && <a className="b light sm" href={`mailto:${encodeURIComponent(b.email)}?subject=Your%20FREKVNCY%20pass&body=${encodeURIComponent("Your payment is confirmed. Show this QR pass at entry. " + ticketOrigin + "/booking/" + b.ref)}`}>Email pass</a>}
+                        </>}
+                        {st === "pending" && (
                           <form action={bookingAction}>
                             <input type="hidden" name="id" value={b.id} />
                             <input type="hidden" name="op" value="paid" />
                             <input type="hidden" name="back" value={backTo} />
                             <button className="b sm" type="submit">
-                              Mark paid
+                              Confirm payment & issue QR
                             </button>
                           </form>
                         )}

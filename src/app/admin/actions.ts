@@ -209,11 +209,14 @@ export async function bookingAction(f: FormData) {
   const id = str(f, "id");
   const op = str(f, "op");
   const to = str(f, "back") || "/admin/bookings";
-  if (op === "paid") await markPaid({ id });
+  if (op === "paid") {
+    const confirmed = await markPaid({ id });
+    if (!confirmed) back(to, "This hold is no longer active. Check availability before renewing.", true);
+  }
   else if (op === "cancel") await run(`UPDATE bookings SET status = 'cancelled', hold_until = NULL WHERE id = ?`, [id]);
   else if (op === "extend")
     await run(`UPDATE bookings SET status = 'pending', hold_until = ? WHERE id = ? AND status <> 'paid'`, [new Date(Date.now() + 24 * 3600_000).toISOString(), id]);
-  back(to, op === "paid" ? "Marked as paid." : op === "cancel" ? "Booking cancelled; its passes are back on sale." : "Hold extended by 24 hours.");
+  back(to, op === "paid" ? "Payment confirmed. The QR pass is ready to share." : op === "cancel" ? "Booking cancelled; its passes are back on sale." : "Hold extended by 24 hours.");
 }
 
 export async function addOfflineBooking(f: FormData) {
@@ -232,7 +235,7 @@ export async function addOfflineBooking(f: FormData) {
   await run(
     `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, notes, unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, paid_at, created_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'paid','offline',?,?)`,
-    [newId("bk_"), makeRef(), tier!.event_id, tierId, qty, name, str(f, "email").toLowerCase(), str(f, "phone"), str(f, "notes"),
+    ["bk_" + randomBytes(16).toString("hex"), makeRef(), tier!.event_id, tierId, qty, name, str(f, "email").toLowerCase(), str(f, "phone"), str(f, "notes"),
       Number(tier!.price), subtotal, subtotal - total, total, coupon?.id ?? null, coupon ? code : null, now, now],
   );
   back("/admin/bookings", `Offline booking for ${name} added.`);

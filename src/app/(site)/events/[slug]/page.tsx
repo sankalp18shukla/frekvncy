@@ -39,7 +39,7 @@ export default async function EventPage({ params }: Props) {
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const upcoming = isUpcoming(event);
-  const tiers = event.ticketing ? await tierViews(event.id) : [];
+  const [tiers, pics] = await Promise.all([event.ticketing ? tierViews(event.id) : [], photos()]);
   const onSale = tiers.filter((t) => t.state === "on_sale");
   const from = onSale.length ? Math.min(...onSale.map((t) => t.price)) : null;
   const d = event.details;
@@ -52,7 +52,7 @@ export default async function EventPage({ params }: Props) {
       <a className="btn" href={site.instagram} target="_blank" rel="noopener noreferrer">See more on Instagram ↗</a>
     </section>;
   }
-  const pics=await photos();
+
   const trip = event.layout === "expedition";
   const road = event.slug === "one-for-the-road";
   const pub: PublicTier[] = tiers
@@ -70,6 +70,8 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
+      {trip && <link rel="preload" as="image" href={event.cover_image || media.busRoad} fetchPriority="high" />}
+      {trip && <link rel="preload" as="image" href={pics["trip-burgundy-room"]} />}
       {road && <RoadReveals />}
       {trip && <CloudVeil background={pics["trip-burgundy-room"]} />}
       {trip ? (
@@ -116,25 +118,25 @@ export default async function EventPage({ params }: Props) {
             </div>
             <div className="trip-story-photos">
               <figure>
-                <img src={pics["trip-departure"]} alt="Friends settling into a tempo traveller before dawn" width="780" height="1170" loading="lazy" />
+                <img src={pics["trip-departure"]} alt="Friends settling into a tempo traveller before dawn" width="780" height="1170" loading="eager" />
                 <figcaption>Leaving Lucknow</figcaption>
               </figure>
               <figure>
-                <img src={pics["trip-kumaon"]} alt="A winding road through the Kumaon hills seen from the passenger seat" width="1200" height="800" loading="lazy" />
+                <img src={pics["trip-kumaon"]} alt="A winding road through the Kumaon hills seen from the passenger seat" width="1200" height="800" loading="eager" />
                 <figcaption>Into the Kumaon hills</figcaption>
               </figure>
               <figure>
-                <img src={pics["trip-villa-night"]} alt="Friends with sparklers outside a villa at night" width="780" height="1170" loading="lazy" />
+                <img src={pics["trip-villa-night"]} alt="Friends with sparklers outside a villa at night" width="780" height="1170" loading="eager" />
                 <figcaption>New Year’s Eve at the villa</figcaption>
               </figure>
               <figure>
-                <img src={pics["nye-dawn"]} alt="Morning chai above Bhimtal lake" loading="lazy" />
+                <img src={pics["nye-dawn"]} alt="Morning chai above Bhimtal lake" loading="eager" />
                 <figcaption>First light on the lake</figcaption>
               </figure>
             </div>
           </div>
           <div className="wrap trip-story-summary">
-            <img src={pics["bus-inside"]} alt="Inside the traveller" loading="lazy" />
+            <img src={pics["bus-inside"]} alt="Inside the traveller" loading="eager" fetchPriority="low" />
             <div>
             {tripLead?.[3] && <p className="lede">{tripLead[3]}</p>}
             <ul className="includes">
@@ -188,7 +190,7 @@ export default async function EventPage({ params }: Props) {
                     <span className="dim">{day.place}</span>
                   </div>
                   <p>{day.body}</p>
-                  {road && <img className="day-preview" loading="lazy" alt="" src={pics[["trip-kumaon", "trip-celebration", "nye-dawn"][index]] || media.busRoad} />}
+                  {road && <img className="day-preview" loading="eager" fetchPriority="low" alt="" src={pics[["trip-kumaon", "trip-celebration", "nye-dawn"][index]] || media.busRoad} />}
                 </li>
               ))}
             </ol>
@@ -251,7 +253,7 @@ export default async function EventPage({ params }: Props) {
               {d.gallery.map((g) => (
                 <figure key={g.src}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={g.src} alt={g.alt} loading="lazy" />
+                  <img src={g.src} alt={g.alt} loading="eager" fetchPriority="low" />
                   {g.caption && <figcaption className="smallcaps">{g.caption}</figcaption>}
                 </figure>
               ))}
@@ -274,7 +276,7 @@ export default async function EventPage({ params }: Props) {
             {road ? (
               <div className="dj-sleeve">
                 <div className="dj-vinyl" aria-hidden="true" />
-                <img className="dj-photo" src={pics.founder} alt="Mugdha Roy" loading="lazy" />
+                <img className="dj-photo" src={pics.founder} alt="Mugdha Roy" loading="eager" fetchPriority="low" />
               </div>
             ) : <img className="dj-photo" src={pics.founder} alt="Mugdha Roy" style={{ justifySelf: "center" }} />}
             <div className="dj-copy" style={road ? undefined : { display: "grid", gap: 22 }}>

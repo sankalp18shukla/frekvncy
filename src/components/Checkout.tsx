@@ -290,7 +290,7 @@ export default function Checkout({ eventSlug, eventTitle, tiers, online }: { eve
       <p className="fine">
         {online
           ? "Payments are handled securely by Razorpay. Your pass is confirmed the moment payment goes through."
-          : "We'll hold your pass while you pay by UPI. It's confirmed once the team sees your payment."}
+          : "Reserve your spot, then follow the payment instructions. Your QR pass appears after the team confirms payment."}
       </p>
     </form>
   );

@@ -1,3 +1,6 @@
+import QRCode from "qrcode";
+import { ticketOrigin } from "@/lib/ticket";
+import RefreshHold from "./RefreshHold";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,16 +9,18 @@ import { getBookingByRef } from "@/lib/bookings";
 import { dateRange, dateTime, inr, site } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
+export const metadata: Metadata = { title: "Your booking", robots: { index: false }, referrer: "no-referrer" };
 
 export default async function BookingPage({ params }: { params: Promise<{ ref: string }> }) {
   const b = await getBookingByRef((await params).ref.toUpperCase());
   if (!b) notFound();
   const expired = b.status === "pending" && b.hold_until !== null && b.hold_until < new Date().toISOString();
   const status = expired ? "expired" : b.status;
+  const reference = b.ref.slice(0, 12);
+  const qr = status === "paid" ? await QRCode.toDataURL(`${ticketOrigin}/pass/${b.id}`, { width: 480, margin: 4 }) : null;
   const upi = process.env.UPI_ID;
   const upiLink = upi
-    ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(process.env.UPI_NAME || "FREKVNCY")}&am=${b.total}&cu=INR&tn=${encodeURIComponent(b.ref)}`
+    ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(process.env.UPI_NAME || "FREKVNCY")}&am=${b.total}&cu=INR&tn=${encodeURIComponent(reference)}`
     : null;
 
   const heading =
@@ -36,9 +41,13 @@ export default async function BookingPage({ params }: { params: Promise<{ ref: s
           </div>
           <div className="ticket-perf" aria-hidden="true" />
           <div className="ticket-body">
+            {qr && <a className="qr-pass" href={qr} download={reference + ".png"}>
+              <img src={qr} alt="Your confirmed QR pass" width="240" height="240" />
+              Download QR pass
+            </a>}
             <div>
               <div style={{ fontSize: "0.8rem", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.7 }}>Booking reference</div>
-              <div className="ref">{b.ref}</div>
+              <div className="ref">{reference}</div>
             </div>
             <dl>
               <div>
@@ -66,7 +75,9 @@ export default async function BookingPage({ params }: { params: Promise<{ ref: s
 
             {status === "pending" && b.payment_method === "manual" && (
               <div className="pay-box">
-                <b>Pay {inr(b.total)} by UPI to confirm</b>
+                <b>Pay {inr(b.total)} to confirm</b>
+                <p>Save this private link. Your QR pass will appear here once the team verifies payment.</p>
+                <RefreshHold />
                 <ol>
                   {upi ? (
                     <li>
@@ -86,10 +97,10 @@ export default async function BookingPage({ params }: { params: Promise<{ ref: s
                     <li>The team will message you with payment details shortly.</li>
                   )}
                   <li>
-                    Write <code>{b.ref}</code> in the payment note.
+                    Write <code>{reference}</code> in the payment note.
                   </li>
                   <li>
-                    Send the payment screenshot to <a href={`mailto:${site.email}?subject=${encodeURIComponent("Payment for " + b.ref)}`}>{site.email}</a>
+                    Send the payment screenshot to <a href={`mailto:${site.email}?subject=${encodeURIComponent("Payment for " + reference)}`}>{site.email}</a>
                     {site.whatsapp ? ` or WhatsApp ${site.whatsapp}` : ""}.
                   </li>
                 </ol>

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { q, q1 } from "./db";
 import type { EventRow, TierRow, TierView, TierState } from "./types";
 import type { InArgs, Row } from "@libsql/client";
@@ -34,13 +35,13 @@ export async function listEvents(opts: { includeDrafts?: boolean } = {}): Promis
   return rows.map(parseEvent);
 }
 
-export async function getEventBySlug(slug: string, includeDrafts = false): Promise<EventRow | null> {
+export const getEventBySlug = cache(async function getEventBySlug(slug: string, includeDrafts = false): Promise<EventRow | null> {
   const r = await q1<RawEvent>(
     `SELECT * FROM events WHERE slug = ? ${includeDrafts ? "" : "AND published = 1"}`,
     [slug],
   );
   return r ? parseEvent(r) : null;
-}
+});
 
 export async function getEventById(id: string): Promise<EventRow | null> {
   const r = await q1<RawEvent>(`SELECT * FROM events WHERE id = ?`, [id]);

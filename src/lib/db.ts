@@ -151,7 +151,7 @@ async function seed(client: Database) {
       { q: "Can I come on my own?", a: "Yes. Most people do. FREKVNCY is built around meeting people offline, and the road trip is the easiest place to start." },
       { q: "What's the difference between early bird and standard?", a: "Same trip, same everything. Early bird passes are ₹6,999 and there are only a few of them. When they're gone, passes are ₹7,999." },
       { q: "Is transport included?", a: "The trip from Lucknow to Bhimtal and back is part of the plan. Exact vehicles and pickup points are shared with confirmed guests." },
-      { q: "How is my place confirmed?", a: "Your place is confirmed once payment is received. If you pay online it's instant. If you pay by UPI, the team checks the payment and sends your confirmation." },
+      { q: "How is my place confirmed?", a: "After you reserve, follow the payment instructions on your booking page. Once the team confirms payment, your QR pass appears on that same page." },
       { q: "Can I use a friend's code?", a: "Yes. Enter it at checkout. Referral and discount codes apply to the pass price, and some codes are limited to specific people or a set number of uses." },
       { q: "What if I can't make it?", a: "Write to us as early as you can. Passes can be transferred to a friend before the trip; refunds depend on how close to the date you cancel." },
     ],
@@ -213,10 +213,6 @@ async function seed(client: Database) {
     {
       sql: `INSERT INTO tiers (id, event_id, name, description, price, quantity, sort, active, waits_for_previous, max_per_booking) VALUES (?,?,?,?,?,?,?,?,?,?)`,
       args: ["tier_road_std", "ev_road", "Standard", "Opens when early bird passes are gone.", 7999, 25, 1, 1, 1, 4],
-    },
-    {
-      sql: `INSERT INTO coupons (id, code, kind, owner_name, discount_type, discount_value, max_uses, per_person_limit, note) VALUES (?,?,?,?,?,?,?,?,?)`,
-      args: ["cp_sankalp", "SANKALP10", "referral", "Sankalp", "percent", 10, null, 1, "Example referral code. Edit or delete it."],
     },
   );
   await client.batch(stmts.map(stmt=>({...stmt, sql:stmt.sql+" ON CONFLICT DO NOTHING"})), "write");

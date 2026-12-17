@@ -5,8 +5,19 @@ import { useEffect } from "react";
 export default function RoadReveals() {
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const animations = new Map<Element, Animation>();
-    const seen = new WeakSet<Element>();
+    const sleeve = document.querySelector<HTMLElement>(".road-dj .dj-sleeve");
+    let frame = 0;
+    function slideRecord() {
+      frame = 0;
+      if (!sleeve) return;
+      const top = sleeve.getBoundingClientRect().top;
+      const t = Math.min(1, Math.max(0, (innerHeight * .94 - top) / (innerHeight * .48)));
+      sleeve.style.setProperty("--slide", (32 * t * t * (3 - 2 * t)) + "%");
+    }
+    function queueSlide() {
+      if (!frame && !motion.matches && !CSS.supports("animation-timeline: view()")) frame = requestAnimationFrame(slideRecord);
+    }
+    const animations = new Set<Animation>();
     const observer = new IntersectionObserver(entries => {
       let stagger = 0;
       for (const entry of entries) {
@@ -15,34 +26,22 @@ export default function RoadReveals() {
           el.toggleAttribute("data-playing", entry.isIntersecting && !motion.matches);
           continue;
         }
-        if (!entry.isIntersecting) {
-          // Only re-arm after the whole element has passed outside the viewport.
-          seen.delete(el);
-          animations.get(el)?.cancel();
-          animations.delete(el);
-          continue;
-        }
-        if (seen.has(el) || motion.matches || el.matches(":focus-within")) continue;
-        seen.add(el);
-        const image = el.matches("figure, img, .dj-sleeve, .ride-atlas");
-        const record = el.matches(".dj-vinyl");
-        const start: Keyframe = image
-          ? { opacity: 0, translate: "0 -38px", scale: ".965", clipPath: "inset(0 0 32% round 10px)" }
-          : { opacity: 0, translate: "0 -23px" };
-        const end: Keyframe = image
-          ? { opacity: 1, translate: "0 0", scale: "1", clipPath: "inset(0 0 0 round 0)" }
-          : { opacity: 1, translate: "0 0" };
-        const frames = record
-          ? [{ translate: "0 0" }, { translate: "32% 0" }]
-          : [start, { opacity: 1, translate: "0 2px", offset: .78 }, end];
-        const animation = el.animate(frames, {
-          duration: record ? 1000 : image ? 820 : 650,
+        if (!entry.isIntersecting) continue;
+        // Keep revealed photos visible when scrolling back or restoring a page.
+        observer.unobserve(el);
+        if (motion.matches || el.matches(":focus-within") || entry.boundingClientRect.top < innerHeight * .55) continue;
+        const image = el.matches("figure, img, .ride-atlas");
+        const animation = el.animate([
+          { opacity: image ? .55 : 0, translate: image ? "0 12px" : "0 -18px" },
+          { opacity: 1, translate: "0 0" }
+        ], {
+          duration: image ? 460 : 600,
           easing: "cubic-bezier(.22,.7,.28,1)",
           fill: "backwards",
-          delay: record ? 420 : el.closest(".trip-story-photos") ? 0 : Math.min(3,stagger++) * 60,
+          delay: image ? 0 : Math.min(3,stagger++) * 50,
         });
-        animations.set(el, animation);
-        animation.onfinish = () => animations.delete(el);
+        animations.add(animation);
+        animation.onfinish = () => animations.delete(animation);
       }
     });
     const elements = document.querySelectorAll(`
@@ -52,23 +51,31 @@ export default function RoadReveals() {
         .trip-story-summary li, .ride-panel, .ride-atlas, .ride + .wrap,
         .sec:not(.trip-story) h2, .days li, .firecircle-copy > *, .night-head p,
         .night-strip figure, .trip-villa-gallery figure, .sec > .wrap > .dim,
-        .trip-villa-gallery + p, .road-dj, .dj-sleeve, .dj-vinyl, .dj-copy > p,
+        .trip-villa-gallery + p, .road-dj, .dj-copy > p,
         .passes-intro > p, .checkout, .closed, .faq details),
       body:has([data-road]) .footer-grid > *`);
     const sync = () => {
       observer.disconnect();
       animations.forEach(animation => animation.cancel());
       animations.clear();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      sleeve?.style.removeProperty("--slide");
+      queueSlide();
       elements.forEach(el => {
-        seen.delete(el);
         if (!motion.matches) observer.observe(el);
         else el.removeAttribute("data-playing");
       });
     };
+    window.addEventListener("scroll", queueSlide, { passive: true });
+    window.addEventListener("resize", queueSlide);
     sync();
     motion.addEventListener("change", sync);
     return () => {
       observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queueSlide);
+      window.removeEventListener("resize", queueSlide);
       motion.removeEventListener("change", sync);
       animations.forEach(animation => animation.cancel());
     };

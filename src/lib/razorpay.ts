@@ -20,6 +20,7 @@ function eq(a: string, b: string) {
 }
 
 export function verifyPayment(orderId: string, paymentId: string, signature: string): boolean {
+  if (!razorpayEnabled() || !orderId || !paymentId) return false;
   const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${orderId}|${paymentId}`).digest("hex");
   return eq(expected, signature || "");
 }

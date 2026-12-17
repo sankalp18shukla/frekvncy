@@ -154,7 +154,8 @@ export default function RouteStory({ stops,atlas }: { stops: RideStop[]; atlas:s
                 const left = ["Lucknow", "Haldwani", "Shahjahanpur"].includes(s.name);
                 return (
                   <g key={s.name} className={`town${passed ? " passed" : ""}${end ? " end" : ""}`}>
-                    <circle cx={x} cy={y} r={end ? 8 : 5} />
+                    {end && <circle className="terminal-ring" cx={x} cy={y} r={16} />}
+                    <circle cx={x} cy={y} r={end ? 11 : 5} />
                     {(end || ["Sitapur", "Shahjahanpur", "Bareilly", "Kichha", "Haldwani"].includes(s.name)) && (
                       <text x={left ? x - (s.name === "Shahjahanpur" ? 10 : 60) : x + 62} y={y + (s.name === "Shahjahanpur" ? 49 : 9)} textAnchor={left ? "end" : "start"}>
                         {s.name}
