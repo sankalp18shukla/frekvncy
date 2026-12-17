@@ -135,12 +135,13 @@ export default function RouteStory({ stops,atlas }: { stops: RideStop[]; atlas:s
         <div className="ride-map wrap">
           <div className="ride-panel">
             <span className="smallcaps">The ride &nbsp; / &nbsp; {ui.phase === "villa" ? "At the villa" : ui.phase === "back" ? "Homeward" : "Into the hills"}</span>
-            <h2>{ui.stop}</h2>
+            <h2 className="ride-endpoints">
+              {stops[0].name}
+              <span>{ui.phase === "back" ? "←" : "→"}</span>
+              {stops[stops.length - 1].name}
+            </h2>
+            <div className="ride-waypoint">{ui.stop}</div>
             <p>{ui.note}</p>
-            <div className="ride-legs">
-              {["Lucknow","Bhimtal","Home"].map((label,i) =>
-                <span key={label} aria-current={i === ["out","villa","back"].indexOf(ui.phase) ? "step" : undefined}>{label}</span>)}
-            </div>
           </div>
           <div className="ride-atlas">
             <svg viewBox="0 0 600 750" role="img" aria-label="Illustrated route from Lucknow through Bareilly and Haldwani to Bhimtal">

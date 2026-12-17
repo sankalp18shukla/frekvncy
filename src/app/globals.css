@@ -934,16 +934,15 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
 .ride { position: relative; height: 470svh; }
 .ride-stick { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; padding-top: 54px; }
 .ride-map { display: grid; grid-template-columns: 42% 55%; gap: 3%; align-items: center; }
-.ride-panel { min-width: 0; display: grid; gap: 22px; }
-.ride-panel h2 { font-size: min(5.55vw, 5.3rem); line-height: 1.2; text-transform: none; letter-spacing: -.025em; }
-.ride-panel p { margin: 0; min-height: 3.4em; max-width: 36ch; color: var(--cream-dim); }
-.ride-legs { display: flex; align-items: center; gap: 12px; font-size: .85rem; }
-.ride-legs span { opacity: .56; }
-.ride-legs span[aria-current] { opacity: 1; color: #ffdcad; }
-.ride-legs::before, .ride-legs::after { content: ""; height: 1px; background: #eab89166; flex: 1; order: 1; }
-.ride-legs span:nth-child(2) { order: 2; }
-.ride-legs::after { order: 3; }
-.ride-legs span:last-child { order: 4; }
+.ride-panel { min-width: 0; display: grid; gap: 22px; container-type: inline-size; }
+.ride-panel .ride-endpoints {
+  display: flex; align-items: center; gap: .22em; margin: 0; color: #ffca70;
+  font: 600 10cqi/1.15 var(--serif); text-transform: none; letter-spacing: -.025em;
+}
+.ride-endpoints span { font: 400 .62em/1 var(--sans); color: #edb580; }
+.ride-waypoint { display: flex; align-items: center; gap: 12px; color: #e1c6b8; font-size: .92rem; }
+.ride-waypoint::before { content: ""; width: 2.5em; height: 1px; background: #eab89188; }
+.ride-panel p { margin: -12px 0 0; min-height: 3.4em; max-width: 36ch; color: var(--cream-dim); }
 .ride-atlas { width: min(100%, (100svh - 78px) * .8); justify-self: center; }
 .ride-atlas svg { display: block; width: 100%; }
 .road-base, .road-lit { fill: none; stroke-linecap: round; stroke: #f4cda5; stroke-width: 3; }
@@ -951,7 +950,7 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
 .road-lit { stroke: #ffe1aa; filter: drop-shadow(0 0 5px #ff913f); }
 .town circle { fill: #671f25; stroke: #ffe1aa; stroke-width: 2; }
 .town.passed circle { fill: #fff1ca; }
-.town text { fill: #ffecd5; stroke: #470918; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; font: 500 20px var(--sans); }
+.town text { fill: #e1c6b8; stroke: #470918; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; font: 500 20px var(--sans); }
 .town.end text { fill: #ffca70; font: 700 38px var(--serif); }
 .town.end circle { fill: #ffca70; stroke: #601722; stroke-width: 3; }
 .town.end .terminal-ring { fill: none; stroke: #ffca70; stroke-width: 1.6; }
@@ -1003,7 +1002,9 @@ main:has([data-road]) .dj-photo { border-radius: 0; }
   .ride-map { grid-template-columns: 1fr; gap: 10px; }
   .ride-atlas { grid-row: 1; width: min(100%, (100svh - 245px)*.8); }
   .ride-panel { gap: 10px; text-align: center; }
-  .ride-panel h2 { font-size: min(11vw, 6svh); }
+  .ride-panel .ride-endpoints { justify-content: center; font-size: min(10cqi, 5svh); }
+  .ride-waypoint { justify-content: center; }
+  .ride-waypoint::after { content: ""; width: 2.5em; height: 1px; background: #eab89188; }
   .ride-panel p { display: none; }
   .fire-hand.chai-upright { left: 53%; --size: min(51%,46cqh); bottom: -5%; }
 }
