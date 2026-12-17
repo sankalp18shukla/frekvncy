@@ -255,10 +255,11 @@
 .adm-content>.head .sub { margin-bottom:0 }
 .adm-side .compact { display:none }
 @media(max-width:740px){
-  .adm-side nav { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:2px }
+  .adm-side nav { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:2px }
   .adm-side .nl { padding:9px 0; flex-direction:column; font-size:clamp(9px,2.7vw,12px) }
 
   .adm-side .compact { display:inline }
+  .adm-side nav .nl { min-height:44px; justify-content:center }
   .adm-side .full-label { display:none }
   .adm-content>.head:not(.page-title) { gap:10px }
 }

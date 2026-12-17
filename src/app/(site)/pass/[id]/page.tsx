@@ -1,4 +1,4 @@
-import { q1 } from "@/lib/db";
+import { lookupPass } from "@/lib/verify-pass";
 import { isAdmin } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { dateRange, dateTime } from "@/lib/format";
@@ -11,10 +11,7 @@ export default async function VerifyPass({ params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!/^(bk_[a-f0-9]{32}|qr_[a-f0-9]{40})$/.test(id)) notFound();
   const admin = await isAdmin();
-  const pass = await q1<{ title: string; name: string; ref: string; qty: number; starts_on: string; ends_on: string | null; checked_in_at: string | null }>(
-    `SELECT e.title, b.name, b.ref, b.qty, e.starts_on, e.ends_on, b.checked_in_at FROM bookings b
-     JOIN events e ON e.id = b.event_id WHERE COALESCE(b.pass_token,b.id) = ? AND b.status = 'paid'`, [id]
-  );
+  const pass = await lookupPass(id);
   return <section className="sec center" style={{ paddingTop: 140 }}>
     <article className="ticket">
       <div className="ticket-top">

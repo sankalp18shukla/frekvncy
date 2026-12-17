@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/bookings", label: "Bookings" },
+  { href: "/admin/qr-verification", label: "QR verification" },
   { href: "/admin/events", label: "Events and passes" },
   { href: "/admin/photos", label: "Website photos" },
   { href: "/admin/coupons", label: "Codes and referrals" },
@@ -20,7 +21,7 @@ export default function SideLinks() {
         return (
           <Link aria-current={on ? "page" : undefined} key={l.href} href={l.href} className={`nl${on ? " on" : ""}`}>
             <span className="full-label">{l.label}</span>
-            <span className="compact">{["Overview", "Bookings", "Events", "Photos", "Codes"][i]}</span>
+            <span className="compact">{["Overview", "Bookings", "Scan QR", "Events", "Photos", "Codes"][i]}</span>
           </Link>
         );
       })}

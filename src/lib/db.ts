@@ -28,6 +28,7 @@ export function newId(prefix = ""): string {
 }
 
 const SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS scanner_limits (bucket INTEGER PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)",
   `CREATE TABLE IF NOT EXISTS events (
     id TEXT PRIMARY KEY,
     slug TEXT NOT NULL UNIQUE,

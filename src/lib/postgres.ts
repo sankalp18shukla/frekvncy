@@ -33,7 +33,7 @@ function convert(query: string) {
   let n=0;
   return query
     .replace(/\?/g,()=>"$"+(++n))
-    .replace(/\b(events|tiers|coupons|bookings|photo_files|photo_slots)\b/g,"frekvncy.$1")
+    .replace(/\b(events|tiers|coupons|bookings|photo_files|photo_slots|scanner_limits)\b/g,"frekvncy.$1")
     .replaceAll("datetime('now')","CURRENT_TIMESTAMP::text")
     .replaceAll("strftime('%Y-%m-%dT%H:%M:%fZ','now')", "to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')")
     .replace(/\bBLOB\b/g,"BYTEA")
