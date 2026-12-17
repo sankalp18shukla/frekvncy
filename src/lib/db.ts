@@ -9,6 +9,8 @@ import { postgresDb } from "./postgres";
 export type Statement = string | {sql:string;args:InArgs};
 type Execute = (statement:Statement)=>Promise<{rows:Row[]}>;
 export interface Database {
+  // Managed Postgres uses migrations and a runtime role without DDL rights.
+  migrated?: boolean;
   execute:Execute;
   batch(stmts:Statement[],mode:"write"):Promise<unknown>;
   transaction(mode:"write"):Promise<{execute:Execute;commit():Promise<void>;rollback():Promise<void>}>;
@@ -226,7 +228,7 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
   }
   const client: Database = /^postgres(ql)?:/.test(url) ? postgresDb(url) : createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
   const ready = (async () => {
-    await client.batch(SCHEMA, "write");
+    if (!client.migrated) await client.batch(SCHEMA, "write");
     await seed(client);
   })();
   return { url, client, ready };

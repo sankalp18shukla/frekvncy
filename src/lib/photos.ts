@@ -17,7 +17,7 @@ export function validPhoto(src: string) {
 
 let ready: Promise<unknown> | undefined;
 export function ensurePhotos() {
-  return ready ??= db().then(c => c.batch([
+  return ready ??= db().then(c => c.migrated ? undefined : c.batch([
     "CREATE TABLE IF NOT EXISTS photo_slots (slot TEXT PRIMARY KEY, src TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS photo_files (id TEXT PRIMARY KEY, bytes BLOB NOT NULL)",
   ],"write")).catch(error=>{ready=undefined;throw error;});
