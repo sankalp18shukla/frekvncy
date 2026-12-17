@@ -1,3 +1,4 @@
+import ConfirmAction from "./ConfirmAction";
 import GuestContact from "./GuestContact";
 import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
@@ -59,6 +60,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <option value="paid">Confirmed</option>
             <option value="pending">Waiting for payment</option>
             <option value="expired">Hold ended</option>
+            <option value="refunded">Refunded</option>
             <option value="cancelled">Cancelled</option>
           </select>
         </label>
@@ -85,18 +87,23 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
           const message = st === "paid"
             ? `Your entry to ${b.event_title} is confirmed. Here’s your private QR pass for ${b.qty} guest(s). ${ticketOrigin}/booking/${b.ref}`
             : `Your profile has been approved for ${b.event_title}. Please pay ${inr(b.total)} using the payment QR by ${dateTime(b.hold_until)} IST. Send us your payment receipt here for verification.`;
-          function action(op: string, label: string, style = "") {
+          const token = b.pass_token ?? b.id;
+          const guest = b.name + " · " + b.event_title + " · " + inr(b.total);
+          function action(op: string, label: string, style = "", confirmation = "") {
             return <form action={bookingAction}>
               <input type="hidden" name="id" value={b.id} />
               <input type="hidden" name="op" value={op} />
               <input type="hidden" name="lookup" value={b.ref.slice(0, 12)} />
               <input type="hidden" name="back" value={backTo} />
-              <button className={`b sm ${style}`} type="submit">{label}</button>
+              <input type="hidden" name="version" value={op === "paid" ? b.hold_until ?? "" : token} />
+              {confirmation
+                ? <ConfirmAction label={label} description={guest + ". " + confirmation} danger={style === "danger"} />
+                : <button className={`b sm ${style}`} type="submit">{label}</button>}
             </form>;
           }
           return <article key={b.id} className="card guest-row">
             <div className="guest-top">
-              <span className={`pill ${st}`}>{({review:"Profile review",pending:"Awaiting payment",paid:"Confirmed",cancelled:"Closed",expired:"Expired"})[st]}</span>
+              <span className={`pill ${st}`}>{({review:"Profile review",pending:"Awaiting payment",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:"Expired"})[st]}</span>
               <span className="tiny">{b.ref.slice(0,12)} · {dateTime(b.created_at)}</span>
             </div>
             <div className="guest-body">
@@ -112,16 +119,24 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.notes && <p className="tiny">{b.notes}</p>}
             {st === "pending" && <p className="payment-note">Attach your payment QR in WhatsApp before sending. Confirm only after checking the payment.</p>}
-            {st !== "cancelled" && <div className="actions">
+            {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
+            {b.payment_undone_at && <p className="tiny">Last approval undone {dateTime(b.payment_undone_at)} IST</p>}
+            {b.checked_in_at && <p className="tiny">Checked in {dateTime(b.checked_in_at)} IST</p>}
+            {st !== "cancelled" && st !== "refunded" && <div className="actions">
               {st === "review" && action("approve", "Approve profile")}
+              {st === "paid" && <a className="b sm" download href={`/api/admin/passes/${token}`}>Download QR pass ↓</a>}
               {st === "paid" && <a className="b light sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>}
               {number && (st === "pending" || st === "paid") &&
                 <a className="b sm" href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
                   {st === "paid" ? "Share pass on WhatsApp ↗" : "Request payment on WhatsApp ↗"}
                 </a>}
-              {st === "pending" && action("paid", "Confirm payment & issue QR", "light")}
+              {st === "pending" && action("paid", "Confirm payment & issue QR", "light", "Confirm that the full amount has reached your account. This issues the entry pass.")}
               {(st === "pending" || st === "expired") && action("extend", "Renew 24h hold", "light")}
-              {action("cancel", st === "review" ? "Decline" : "Cancel", "danger")}
+              {st === "paid" && b.total > 0 ? <>
+                {!b.checked_in_at && (b.payment_method === "manual" || b.payment_method === "offline") &&
+                  action("undo", "Undo approval", "light", "This invalidates the QR and private link and starts a new 24-hour payment hold. No money is returned.")}
+                {action("refund", "Record refund", "danger", "Use this only after returning the full payment to the guest. This revokes the pass and releases the seats. It does not transfer money.")}
+              </> : action("cancel", st === "review" ? "Decline" : "Cancel", "danger", "This closes the booking and releases any held seats.")}
             </div>}
           </article>;
         })}

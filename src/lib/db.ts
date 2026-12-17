@@ -230,12 +230,14 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
   const ready = (async () => {
     if (!client.migrated) {
       await client.batch(SCHEMA, "write");
-      if (/^postgres(ql)?:/.test(url)) {
-        await client.execute("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS meals TEXT");
-      } else {
-        const columns = await client.execute("PRAGMA table_info(bookings)");
-        if (!columns.rows.some(c => c.name === "meals")) await client.execute("ALTER TABLE bookings ADD COLUMN meals TEXT");
+      const pg = /^postgres(ql)?:/.test(url);
+      const columns = pg ? [] : (await client.execute("PRAGMA table_info(bookings)")).rows;
+      for (const column of ["meals", "pass_token", "refunded_at", "payment_undone_at", "checked_in_at"]) {
+        if (!columns.some(c => c.name === column)) {
+          await client.execute(`ALTER TABLE bookings ADD COLUMN ${pg ? "IF NOT EXISTS " : ""}${column} TEXT`);
+        }
       }
+      await client.execute("CREATE UNIQUE INDEX IF NOT EXISTS booking_pass_token ON bookings(pass_token)");
     }
     await seed(client);
   })();

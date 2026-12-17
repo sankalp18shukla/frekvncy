@@ -15,7 +15,7 @@ export default async function BookingPage({ params }: { params: Promise<{ ref: s
   const b = await getBookingByRef((await params).ref.toUpperCase());
   if (!b || b.status !== "paid") notFound();
   const reference = b.ref.slice(0, 12);
-  const qr = await QRCode.toDataURL(`${ticketOrigin}/pass/${b.id}`, { width: 480, margin: 4 });
+  const qr = await QRCode.toDataURL(`${ticketOrigin}/pass/${b.pass_token ?? b.id}`, { width: 480, margin: 4 });
 
   return (
     <section className="sec" style={{ paddingTop: 130 }}>

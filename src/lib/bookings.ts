@@ -123,18 +123,32 @@ export async function getBookingByRef(ref: string) {
   );
 }
 
-export async function markPaid(where: { id?: string; orderId?: string }, paymentId?: string) {
+export async function markPaid(where: { id?: string; orderId?: string; hold?: string }, paymentId?: string) {
   const now = new Date().toISOString();
   if (where.orderId) {
     return run(
       `UPDATE bookings SET status = 'paid', paid_at = ?, razorpay_payment_id = COALESCE(?, razorpay_payment_id), hold_until = NULL
-        WHERE razorpay_order_id = ? AND status <> 'paid'`,
+        WHERE razorpay_order_id = ? AND status = 'pending' AND payment_method = 'razorpay'`,
       [now, paymentId ?? null, where.orderId],
     );
   }
   return q1<{ id: string }>(
-    `UPDATE bookings SET status = 'paid', paid_at = ?, hold_until = NULL
-     WHERE id = ? AND status = 'pending' AND hold_until > ? RETURNING id`,
-    [now, where.id!, now],
+    `UPDATE bookings SET status = 'paid', paid_at = ?, hold_until = NULL, pass_token = ?
+     WHERE id = ? AND status = 'pending' AND hold_until > ? AND hold_until = ? RETURNING id`,
+    [now, "qr_" + randomBytes(20).toString("hex"), where.id!, now, where.hold ?? ""],
   );
+}
+
+// Rotate the private guest URL as well as the QR, keeping the visible reference stable.
+export async function reversePayment(id: string, token: string, operation: "undo" | "refund") {
+  const now = new Date();
+  const current = "WHERE id = ? AND COALESCE(pass_token,id) = ? AND status='paid' AND total>0";
+  if (operation === "refund") {
+    return q1(`UPDATE bookings SET status='refunded', refunded_at=? ${current} RETURNING id`,
+      [now.toISOString(), id, token]);
+  }
+  return q1(`UPDATE bookings SET status='pending', payment_undone_at=?, paid_at=NULL, hold_until=?,
+    ref=substr(ref,1,12) || ?, pass_token=NULL
+    ${current} AND checked_in_at IS NULL AND payment_method IN ('manual','offline') RETURNING id`,
+    [now.toISOString(), new Date(now.getTime() + 86400000).toISOString(), makeRef().slice(12), id, token]);
 }

@@ -78,9 +78,18 @@
 .adm-side .rail-label { margin:0 14px 14px; color:#c49aa9 }
 .adm-side nav,.adm-side .bottom { display:grid; gap:5px }
 .adm-side .nl,.adm-side .bottom a,.adm-side button { display:flex; align-items:center; gap:13px; padding:13px 14px; border-radius:10px; border:none; background:none; font-size:13px; font-weight:550; color:#e4d3d9; cursor:pointer; transition:background .18s }
-.adm-side .nl:hover,.adm-side button:hover { background:#ffffff12 }
-.adm-side .nl.on { color:#fff; background:#ffffff1c; box-shadow:inset 3px 0 #ffa887 }
-.adm-side .nl.on svg { color:#ffbb9e }
+.adm-side .nl { border-radius:0; color:#cbb8bf; font-weight:500; letter-spacing:-.01em; transition:color .15s }
+.adm-side .nl:hover,.adm-side .nl.on { color:#fff }
+.adm-side .nl.on { font-weight:690 }
+.adm-side .nl.on::after { content:""; width:20px; height:1px; background:currentColor; margin-left:auto }
+.adm-side nav { gap:0; margin:0 13px; border-top:1px solid #ffffff25 }
+.adm-side nav .nl { border-bottom:1px solid #ffffff20; padding:16px 0 }
+@media(max-width:940px) {
+  .adm-side nav { margin:0; gap:16px }
+  .adm-side nav .nl { border-bottom:2px solid transparent; padding:10px 0 }
+  .adm-side nav .nl.on { border-bottom-color:#fff }
+  .adm-side .nl.on::after { display:none }
+}
 .adm-side .bottom { margin-top:auto; border-top:1px solid #ffffff24; padding-top:15px }
 .adm-main,.adm .grid > *,.adm .card,.adm label.f,.adm .row > * { min-width:0 }
 .adm-top,.adm-content { padding-inline:clamp(20px,3.6vw,66px) }
@@ -248,8 +257,17 @@
 @media(max-width:740px){
   .adm-side nav { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:2px }
   .adm-side .nl { padding:9px 0; flex-direction:column; font-size:clamp(9px,2.7vw,12px) }
-  .adm-side .nl.on { box-shadow:inset 0 -2px #ffa887 }
+
   .adm-side .compact { display:inline }
   .adm-side .full-label { display:none }
   .adm-content>.head:not(.page-title) { gap:10px }
 }
+.adm .pill.refunded { background:#ece8f6; color:#634294 }
+.adm .booking-confirm {
+  color:var(--ink); width:min(450px,92vw); padding:26px; border:none; border-radius:16px;
+  box-shadow:0 16px 60px #1b001f25; text-align:left;
+}
+.booking-confirm::backdrop { background:#1d0b17a8; backdrop-filter:blur(3px) }
+.adm .booking-confirm p { color:var(--soft); line-height:1.65; margin:12px 0 24px; overflow-wrap:anywhere }
+.adm .booking-confirm .row { justify-content:flex-end; gap:10px }
+.adm .b:disabled { opacity:.6; cursor:wait }

@@ -91,7 +91,7 @@ export interface CouponRow {
   created_at: string;
 }
 
-export type BookingStatus = "review" | "pending" | "paid" | "cancelled";
+export type BookingStatus = "review" | "pending" | "paid" | "cancelled" | "refunded";
 
 export interface BookingRow {
   id: string;
@@ -119,4 +119,8 @@ export interface BookingRow {
   hold_until: string | null;
   created_at: string;
   paid_at: string | null;
+  pass_token: string | null;
+  refunded_at: string | null;
+  payment_undone_at: string | null;
+  checked_in_at: string | null;
 }

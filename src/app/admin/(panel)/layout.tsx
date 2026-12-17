@@ -15,7 +15,6 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-word.png" alt="FREKVNCY admin" />
         </Link>
-        <span className="rail-label">Workspace</span>
         <SideLinks />
         <div className="bottom">
           <Link href="/" target="_blank">

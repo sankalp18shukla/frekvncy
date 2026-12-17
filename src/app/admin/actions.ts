@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
-import { approveProfile, makeRef, markPaid } from "@/lib/bookings";
+import { approveProfile, makeRef, markPaid, reversePayment } from "@/lib/bookings";
 import { ensurePhotos, slots, validPhoto } from "@/lib/photos";
 import { db, newId, q1, run } from "@/lib/db";
 import { normCode } from "@/lib/pricing";
@@ -214,13 +214,34 @@ export async function bookingAction(f: FormData) {
     if (error) back(to, error, true);
     back("/admin/bookings?q=" + encodeURIComponent(str(f, "lookup")), op === "approve" ? "Profile approved. Open WhatsApp to contact the guest." : "Hold renewed for 24 hours.");
   }
+  const target = "/admin/bookings?q=" + encodeURIComponent(str(f, "lookup"));
+  const version = str(f, "version");
   if (op === "paid") {
-    const confirmed = await markPaid({ id });
-    if (!confirmed) back(to, "This hold is no longer active. Check availability before renewing.", true);
+    if (!await markPaid({ id, hold: version })) back(to, "Hold changed or expired. Refresh before confirming.", true);
+    back(target, "Payment confirmed. Download the entry pass or share it on WhatsApp.");
   }
-  else if (op === "cancel") await run(`UPDATE bookings SET status = 'cancelled', hold_until = NULL WHERE id = ?`, [id]);
-  back(op === "paid" ? "/admin/bookings?q=" + encodeURIComponent(str(f, "lookup")) : to,
-    op === "paid" ? "Payment confirmed. The QR pass is ready to share." : "Application closed.");
+  if (op === "undo" || op === "refund") {
+    if (!await reversePayment(id, version, op)) back(to, "The payment status has changed. Refresh to review it.", true);
+    back(target, op === "refund" ? "Refund recorded. The pass is invalid and the seats have been released."
+      : "Approval undone. The old pass is invalid. The booking is held for 24 hours.");
+  }
+  if (op === "cancel") {
+    const closed = await q1(`UPDATE bookings SET status = 'cancelled', hold_until = NULL
+      WHERE id = ? AND (status IN ('review','pending') OR (status='paid' AND total=0)) RETURNING id`, [id]);
+    if (closed) back(to, "Application closed.");
+  }
+  back(to, "This action is no longer available.", true);
+}
+
+export async function checkIn(f: FormData) {
+  await requireAdmin();
+  const token = str(f, "token");
+  if (!/^(qr_[a-f0-9]{40}|bk_[a-f0-9]{32})$/.test(token)) redirect("/admin/bookings");
+  await run(`UPDATE bookings SET checked_in_at = ?
+    WHERE COALESCE(pass_token,id) = ? AND status = 'paid' AND checked_in_at IS NULL`,
+    [new Date().toISOString(), token]);
+  revalidatePath("/pass/" + token);
+  redirect("/pass/" + token);
 }
 
 export async function addOfflineBooking(f: FormData) {
