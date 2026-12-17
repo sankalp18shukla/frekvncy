@@ -1,3 +1,4 @@
+import GuestContact from "./GuestContact";
 import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
 import { ticketOrigin } from "@/lib/ticket";
@@ -102,13 +103,13 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
               <div><b>{b.name}</b>
                 <div className="tiny">{b.email}</div>
                 <div className="tiny">{b.phone} {b.city && " · " + b.city}</div>
-                {profile && <a className="profile-link" href={profile} target="_blank" rel="noopener noreferrer">View profile ↗</a>}
               </div>
               <div><b>{b.tier_name} × {b.qty}</b><div className="tiny">{b.event_title}</div>
                 <div className="tiny">{mealLabel(b.meals)}</div></div>
               <div><b>{inr(b.total)}</b><div className="tiny">{b.coupon_code} {b.discount > 0 && "−" + inr(b.discount)}</div>
                 {st === "pending" && <div className="tiny">Due by {dateTime(b.hold_until)}</div>}</div>
             </div>
+            <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.notes && <p className="tiny">{b.notes}</p>}
             {st === "pending" && <p className="payment-note">Attach your payment QR in WhatsApp before sending. Confirm only after checking the payment.</p>}
             {st !== "cancelled" && <div className="actions">

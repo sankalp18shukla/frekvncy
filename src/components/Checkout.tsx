@@ -16,6 +16,7 @@ export interface PublicTier {
 }
 
 interface QuoteRes {
+  remaining: number;
   ok: boolean;
   error?: string;
   couponError?: string;
@@ -158,13 +159,17 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
         <legend className="sr-only">Pass type</legend>
         {tiers.map((t) => {
           const open = t.state === "on_sale";
+          const left = tierId === t.id && q?.ok ? q.remaining : t.remaining;
+          const low = left <= 5;
           return (
             <label className="tier" key={t.id}>
               <input type="radio" name="tier" value={t.id} checked={tierId === t.id} disabled={!open} onChange={() => setTierId(t.id)} />
               <span className="tier-name">{t.name}</span>
               <span className="tier-price">{inr(t.price)}</span>
               <span className="tier-desc">{t.description}</span>
-              <span className={`tier-state${open ? "" : " off"}`}>{t.label}</span>
+              <span className={`tier-state${!open ? " off" : low ? " low" : ""}`}>
+                {open ? `${low ? "Only " : ""}${left} ticket${left === 1 ? "" : "s"} left` : t.label}
+              </span>
             </label>
           );
         })}

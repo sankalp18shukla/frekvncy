@@ -550,8 +550,11 @@ body:has(.hero-card) .bg-glow { opacity: .42; }
 .tier:has(input:disabled) { cursor: not-allowed; opacity: 0.5; }
 .tier-name { font-family: var(--serif); font-size: 1.8rem; line-height: 1; }
 .tier-price { font-family: var(--serif); font-size: 2rem; line-height: 1; text-align: right; }
-.tier-desc { font-size: 0.92rem; opacity: 0.8; }
-.tier-state { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; text-align: right; font-weight: 600; }
+.tier-desc { grid-column: 1 / -1; font-size: 0.92rem; opacity: 0.8; }
+.tier-state { grid-column: 1 / -1; justify-self:start; margin-top:7px; font-size:.81rem; font-weight:600; }
+.tier-state:not(.off) { display:inline-flex; align-items:center; gap:7px; border-radius:99px; background:#f9d8aa; color:var(--wine); padding:4px 11px; }
+.tier-state:not(.off)::before { content:""; width:6px; height:6px; background:currentColor; border-radius:50%; }
+.tier-state.low { font-weight:750; }
 .tier-state.off { font-weight: 500; opacity: 0.8; }
 .field { display: grid; gap: 6px; }
 .field label { font-size: 0.88rem; font-weight: 600; }
@@ -560,7 +563,7 @@ body:has(.hero-card) .bg-glow { opacity: .42; }
 .field input::placeholder { color: #5c0a1b70; }
 .field .hint { font-size: 0.82rem; opacity: 0.75; }
 .field.err input { border-bottom-color: #b3261e; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.row2 { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
 .qty { display: inline-flex; align-items: center; gap: 6px; }
 .qty button { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--wine); background: none; font-size: 1.3rem; cursor: pointer; color: var(--wine); }

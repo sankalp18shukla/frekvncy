@@ -147,7 +147,16 @@
 .guest-top,.guest-body { display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:space-between; margin-bottom:16px }
 .guest-body { align-items:start; display:grid; grid-template-columns:1.35fr 1fr .65fr; overflow-wrap:anywhere }
 .guest-body b { display:block; font-size:16px; margin-bottom:4px }
-.guest-body .profile-link { display:inline-block; margin-top:7px; color:var(--accent); font-size:13px; font-weight:700 }
+.guest-contact { display:flex; flex-wrap:wrap; gap:8px }
+.guest-contact:not(:last-child) { margin-bottom:16px }
+.adm .guest-contact .b { min-height:40px; padding:9px 13px; gap:8px }
+.adm .guest-contact .chat { color:#13694a; background:#e5f6ed; border-color:#b9e6cd }
+.guest-contact input { user-select:all }
+@media(max-width:520px) {
+  .guest-contact { display:grid; grid-template-columns:1fr 1fr }
+  .adm .guest-contact .b { padding:8px 5px; min-height:44px }
+  .guest-contact .chat,.guest-contact input,.guest-contact .b:only-child { grid-column:1/-1 }
+}
 .guest-row .actions { border-top:1px solid var(--line); padding-top:16px }
 .adm .card .payment-note { background:#fff5e9; padding:12px; font-size:13px; color:#784114; border-radius:10px }
 .adm .photo-editor { background:#f8f6f6 }
