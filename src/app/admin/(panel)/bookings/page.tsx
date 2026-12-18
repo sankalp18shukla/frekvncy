@@ -67,7 +67,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         </label>
         <label className="f" style={{ minWidth: 220, flex: 2 }}>
           Search
-          <input name="q" defaultValue={filters.q} placeholder="Guest, phone, code or UTR" />
+          <input name="q" defaultValue={filters.q} placeholder="Guest, phone, code, UPI ID or UTR" />
         </label>
         <button className="b" type="submit">
           Filter
@@ -121,7 +121,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             </div>
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.notes && <p className="tiny">{b.notes}</p>}
-            {st === "pending" && <p className="payment-note">Review the profile and match the amount and unique transaction ID against your bank records before confirming.</p>}
+            {st === "pending" && <p className="payment-note">Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming.</p>}
             {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
             {b.payment_undone_at && <p className="tiny">Last approval undone {dateTime(b.payment_undone_at)} IST</p>}
             {b.checked_in_at && <p className="tiny">Checked in {dateTime(b.checked_in_at)} IST</p>}

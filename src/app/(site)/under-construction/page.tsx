@@ -9,8 +9,8 @@ export default function UnderConstruction() {
       <div className="wrap">
         <p className="smallcaps">FREKVNCY · Lucknow</p>
         <h1>Under construction</h1>
-        <p>We’re working on this part of the site. In the meantime, join us for One for the Road.</p>
-        <Link className="btn" href={roadPath}>Back to One for the Road ↗</Link>
+        <p>We’re working on this part of the site. In the meantime, join us for On New Roads.</p>
+        <Link className="btn" href={roadPath}>Back to On New Roads ↗</Link>
       </div>
     </section>
   );

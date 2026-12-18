@@ -1,4 +1,4 @@
-import { draft, reported } from "./upi";
+import { draft, payerPattern, reported, upiId } from "./upi";
 import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
@@ -165,12 +165,17 @@ export async function reversePayment(id: string, token: string, operation: "undo
 }
 
 // A UTR is a guest claim. Only admin confirmation issues the entry pass.
-export async function reportPayment(ref: string, utr: string) {
+export async function reportPayment(ref: string, payerId: string, utr: string) {
+  if (payerId.length > 100 || !new RegExp(`^${payerPattern}$`).test(payerId) || payerId.toLowerCase() === upiId) {
+    return "payer";
+  }
   if (!/^[0-9]{12}$/.test(utr) || /^(.)\1+$/.test(utr)) return "invalid";
   const tx = await (await db()).transaction("write");
   try {
-    const note = reported + utr;
-    const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE notes = ? AND ref <> ? LIMIT 1", args: [note, ref] });
+    // Older receipts stored just the reference. Match both formats regardless of payer.
+    const key = reported + utr;
+    const note = key + " · Payer UPI ID " + payerId;
+    const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE (notes = ? OR notes LIKE ?) AND ref <> ? LIMIT 1", args: [key, key + " · %", ref] });
     if (other.rows.length) {
       await tx.rollback();
       return "duplicate";

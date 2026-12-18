@@ -154,7 +154,7 @@ async function seed(client: Database) {
       { q: "Can I come on my own?", a: "Yes. Most people do. FREKVNCY is built around meeting people offline, and the road trip is the easiest place to start." },
       { q: "What's the difference between early bird and standard?", a: "Same trip, same everything. Early bird passes are ₹6,999 and there are only a few of them. When they're gone, passes are ₹7,999." },
       { q: "Is transport included?", a: "The trip from Lucknow to Bhimtal and back is part of the plan. Exact vehicles and pickup points are shared with confirmed guests." },
-      { q: "How is my place confirmed?", a: "Scan the UPI QR at checkout and submit your transaction reference. We’ll check your profile and payment before sending your entry pass on WhatsApp." },
+      { q: "How is my place confirmed?", a: "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile and payment before sending your entry pass on WhatsApp." },
       { q: "Can I use a friend's code?", a: "Yes. Enter it at checkout. Referral and discount codes apply to the pass price, and some codes are limited to specific people or a set number of uses." },
       { q: "What if I can't make it?", a: "Write to us as early as you can. Passes can be transferred to a friend before the trip; refunds depend on how close to the date you cancel." },
     ],
@@ -169,7 +169,7 @@ async function seed(client: Database) {
 
   const evs = [
     {
-      id: "ev_road", slug: "one-for-the-road", title: "One for the road", tagline: "Take the long way into 2027.",
+      id: "ev_road", slug: "one-for-the-road", title: "On New Roads", tagline: "Take the long way into 2027.",
       kind: "Expedition", starts_on: "2026-12-30", ends_on: "2027-01-01", time_label: "Three days",
       city: "Lucknow to Bhimtal", venue: "Chaaya Neer Villa, Bhimtal",
       summary: "A three-day road trip from Lucknow into the Kumaon hills, with a live DJ set on the way and a private New Year's Eve house party at a villa in Bhimtal.",
@@ -211,7 +211,7 @@ async function seed(client: Database) {
   stmts.push(
     {
       sql: `INSERT INTO tiers (id, event_id, name, description, price, quantity, sort, active, waits_for_previous, max_per_booking) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      args: ["tier_road_early", "ev_road", "Early bird", "The first few passes, at the lowest price.", 6999, 15, 0, 1, 0, 4],
+      args: ["tier_road_early", "ev_road", "Early bird", "The first few passes, at the lowest price.", 6999, 5, 0, 1, 0, 4],
     },
     {
       sql: `INSERT INTO tiers (id, event_id, name, description, price, quantity, sort, active, waits_for_previous, max_per_booking) VALUES (?,?,?,?,?,?,?,?,?,?)`,

@@ -307,7 +307,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       <button className="btn" type="submit" disabled={busy || !tier || !q?.ok}>
         <Roll>{busy ? "Please wait…" : q?.total === 0 ? "Submit application" : "Continue to payment"}</Roll>
       </button>
-      <p className="fine">{q?.total === 0 ? "No payment required." : "We’ll hold your passes for 15 minutes. Pay first, then submit your UPI reference to register."}</p>
+      <p className="fine">{q?.total === 0 ? "No payment required." : "We’ll hold your passes for 15 minutes. Pay first, then submit your payer UPI ID and 12-digit UTR to register."}</p>
     </form>
   );
 }

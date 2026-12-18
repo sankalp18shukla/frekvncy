@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { redirect } from "next/navigation";
 import { dateTime, inr, site } from "@/lib/format";
 import { reportPayment } from "@/lib/bookings";
-import { draft, payee, paymentUri, upiId } from "@/lib/upi";
+import { draft, payee, payerPattern, paymentUri, upiId } from "@/lib/upi";
 import type { BookingRow } from "@/lib/types";
 import PaymentWindow from "./PaymentWindow";
 
@@ -10,7 +10,8 @@ async function submitPayment(ref: string, form: FormData) {
   "use server";
   const path = "/booking/" + encodeURIComponent(ref);
   if (form.get("paid") !== "yes") redirect(path + "?invalid=1");
-  const error = await reportPayment(ref, String(form.get("utr") || "").trim());
+  const payerId = String(form.get("payerId") || "").trim();
+  const error = await reportPayment(ref, payerId, String(form.get("utr") || "").trim());
   if (error) redirect(path + "?invalid=" + error);
   redirect(path);
 }
@@ -43,10 +44,15 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
           <p><b>{payee}</b><br />{upiId}</p>
           <a className="btn" href={uri}>Pay {amount} via UPI</a>
           <form action={submitPayment.bind(null, b.ref)}>
-            <label htmlFor="utr">Enter the 12-digit UPI reference (UTR) from your payment receipt</label>
+            <label htmlFor="payerId">Your UPI ID</label>
+            <input id="payerId" name="payerId" type="text" placeholder="name@bank" autoCapitalize="none"
+              autoComplete="off" spellCheck={false} required pattern={payerPattern} maxLength={100}
+              title="Enter the UPI ID you paid from, such as name@bank" aria-describedby="payer-hint" />
+            <small id="payer-hint">Use the ID you paid from. Never enter your UPI PIN.</small>
+            <label htmlFor="utr">12-digit UPI transaction reference (UTR)</label>
             <input id="utr" name="utr" type="text" inputMode="numeric" placeholder="12-digit UTR" autoComplete="off" required pattern="[0-9]{12}" maxLength={12} />
             <label className="upi-confirm"><input type="checkbox" name="paid" value="yes" required /> I’ve paid {amount} to {payee}</label>
-            {invalid && <p role="alert">{invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
+            {invalid && <p role="alert">{invalid === "payer" ? "Enter the sender’s UPI ID from your payment receipt." : invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
             <button className="btn" type="submit">Submit for verification</button>
           </form>
           <p>Your entry pass is issued only after the team verifies payment. Keep this page open or save the link to check your status.</p>

@@ -301,7 +301,7 @@ export default async function EventPage({ params }: Props) {
           <div className="wrap passes">
             <div className="passes-intro">
               <h2>Get your pass</h2>
-              <p className="lede">Choose your passes, pay by UPI and submit your payment reference. We’ll send your entry QR on WhatsApp after checking your profile and payment.</p>
+              <p className="lede">Choose your passes, pay by UPI and submit your payer UPI ID and 12-digit UTR. We’ll send your entry QR on WhatsApp after checking your profile and payment.</p>
               {trip && (
                 <p className="dim">
                   Early bird passes are {inr(tiers.find((t) => t.sort === 0)?.price ?? 6999)} until they run out. After that, passes are{" "}
@@ -345,7 +345,7 @@ export default async function EventPage({ params }: Props) {
               {d.faq.map((f) => (
                 <details key={f.q}>
                   <summary>{f.q}</summary>
-                  <p>{road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your transaction reference. We’ll check your profile and payment before sending your entry pass on WhatsApp." : f.a}</p>
+                  <p>{road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile and payment before sending your entry pass on WhatsApp." : f.a}</p>
                 </details>
               ))}
             </div>

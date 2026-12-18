@@ -1,4 +1,5 @@
 export const upiId = "mugdharoy2291@oksbi";
+export const payerPattern = String.raw`[a-zA-Z0-9][a-zA-Z0-9._\-]*@[a-zA-Z0-9][a-zA-Z0-9.\-]*`;
 export const payee = "Mugdha Roy";
 export const draft = "UPI checkout in progress";
 export const reported = "UPI reference • ";
