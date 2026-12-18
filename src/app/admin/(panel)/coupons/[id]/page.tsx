@@ -1,3 +1,4 @@
+import { draft } from "@/lib/upi";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bookingState, couponStats } from "@/lib/admin-data";
@@ -16,8 +17,8 @@ export default async function EditCoupon({ params, searchParams }: { params: Pro
     listEvents({ includeDrafts: true }),
     q<TierRow & { event_title: string }>(`SELECT t.*, e.title AS event_title FROM tiers t JOIN events e ON e.id = t.event_id ORDER BY e.starts_on DESC, t.sort`),
     q<BookingRow & { event_title: string }>(
-      `SELECT b.*, e.title AS event_title FROM bookings b JOIN events e ON e.id = b.event_id WHERE b.coupon_id = ? ORDER BY b.created_at DESC`,
-      [id],
+      `SELECT b.*, e.title AS event_title FROM bookings b JOIN events e ON e.id = b.event_id WHERE b.coupon_id = ? AND b.notes <> ? ORDER BY b.created_at DESC`,
+      [id, draft],
     ),
   ]);
   return (

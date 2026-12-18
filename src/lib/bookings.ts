@@ -1,3 +1,4 @@
+import { draft, reported } from "./upi";
 import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
@@ -21,12 +22,12 @@ export interface BookingInput {
   city?: string;
   instagram: string;
   meals: string[];
-  notes?: string;
+  expectedTotal: number;
   code?: string;
 }
 
 export type CreateResult =
-  | { ok: true; status: "review" }
+  | { ok: true; status: "review" | "pending"; ref: string }
   | { ok: false; error: string; field?: string };
 
 export async function createBooking(input: BookingInput): Promise<CreateResult> {
@@ -50,6 +51,10 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const client = await db();
   const tx = await client.transaction("write");
   try {
+    // A checkout holds capacity but is not a submitted registration.
+    await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', coupon_id=NULL, coupon_code=NULL
+      WHERE notes = ? AND status = 'pending' AND hold_until <= ? AND email <> ''`,
+      args: [draft, new Date().toISOString()] });
     const qt = await quote(
       { eventId: event.id, tierId: input.tierId, qty: input.qty, code: input.code, email, phone },
       tx,
@@ -62,25 +67,31 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
       await tx.rollback();
       return { ok: false, error: qt.couponError, field: "code" };
     }
+    if (input.expectedTotal !== qt.total) {
+      await tx.rollback();
+      return { ok: false, error: "The price changed. Check the new total and continue again." };
+    }
+    const ref = makeRef();
+    const status = qt.total ? "pending" : "review";
+    const hold = qt.total ? new Date(Date.now() + 15 * 60000).toISOString() : null;
     await tx.execute({
       sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes, meals,
-              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'review','manual',?)`,
+              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?)`,
       args: [
-        "bk_" + randomBytes(16).toString("hex"), makeRef(), event.id, input.tierId, input.qty, name, email, phone,
-        (input.city || "").trim(), profile, (input.notes || "").trim().slice(0, 600), input.meals.join(","),
+        "bk_" + randomBytes(16).toString("hex"), ref, event.id, input.tierId, input.qty, name, email, phone,
+        (input.city || "").trim(), profile, qt.total ? draft : "", input.meals.join(","),
         qt.unit, qt.subtotal, qt.discount, qt.total, qt.coupon?.id ?? null, qt.coupon?.code ?? null,
-        new Date().toISOString(),
+        status, hold, new Date().toISOString(),
       ],
     });
     await tx.commit();
+    return { ok: true, status, ref };
   } catch (err) {
     await tx.rollback();
     console.error(err);
     return { ok: false, error: "We couldn't save your booking. Try again in a moment." };
   }
-
-  return { ok: true, status: "review" };
 }
 
 // Approval starts the hold. Recheck capacity, code limits and price under the same lock.
@@ -134,8 +145,8 @@ export async function markPaid(where: { id?: string; orderId?: string; hold?: st
   }
   return q1<{ id: string }>(
     `UPDATE bookings SET status = 'paid', paid_at = ?, hold_until = NULL, pass_token = ?
-     WHERE id = ? AND status = 'pending' AND hold_until > ? AND hold_until = ? RETURNING id`,
-    [now, "qr_" + randomBytes(20).toString("hex"), where.id!, now, where.hold ?? ""],
+     WHERE id = ? AND status = 'pending' AND hold_until > ? AND hold_until = ? AND notes <> ? RETURNING id`,
+    [now, "qr_" + randomBytes(20).toString("hex"), where.id!, now, where.hold ?? "", draft],
   );
 }
 
@@ -151,4 +162,30 @@ export async function reversePayment(id: string, token: string, operation: "undo
     ref=substr(ref,1,12) || ?, pass_token=NULL
     ${current} AND checked_in_at IS NULL AND payment_method IN ('manual','offline') RETURNING id`,
     [now.toISOString(), new Date(now.getTime() + 86400000).toISOString(), makeRef().slice(12), id, token]);
+}
+
+// A UTR is a guest claim. Only admin confirmation issues the entry pass.
+export async function reportPayment(ref: string, utr: string) {
+  if (!/^[0-9]{12}$/.test(utr) || /^(.)\1+$/.test(utr)) return "invalid";
+  const tx = await (await db()).transaction("write");
+  try {
+    const note = reported + utr;
+    const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE notes = ? AND ref <> ? LIMIT 1", args: [note, ref] });
+    if (other.rows.length) {
+      await tx.rollback();
+      return "duplicate";
+    }
+    const now = new Date();
+    await tx.execute({
+      sql: `UPDATE bookings SET notes = ?, hold_until = ?, created_at = ?
+        WHERE ref = ? AND status = 'pending' AND payment_method = 'manual'
+          AND hold_until > ? AND notes = ?`,
+      args: [note, new Date(now.getTime() + 86400000).toISOString(), now.toISOString(), ref, now.toISOString(), draft],
+    });
+    await tx.commit();
+    return null;
+  } catch (error) {
+    await tx.rollback();
+    throw error;
+  }
 }

@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     city: String(b.city || ""),
     instagram: String(b.profile || ""),
     meals: b.meals,
-    notes: String(b.notes || ""),
+    expectedTotal: b.expectedTotal,
     code: String(b.code || ""),
   });
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });

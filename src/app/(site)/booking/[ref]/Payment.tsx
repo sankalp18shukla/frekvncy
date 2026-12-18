@@ -1,0 +1,58 @@
+import QRCode from "qrcode";
+import { redirect } from "next/navigation";
+import { dateTime, inr, site } from "@/lib/format";
+import { reportPayment } from "@/lib/bookings";
+import { draft, payee, paymentUri, upiId } from "@/lib/upi";
+import type { BookingRow } from "@/lib/types";
+import PaymentWindow from "./PaymentWindow";
+
+async function submitPayment(ref: string, form: FormData) {
+  "use server";
+  const path = "/booking/" + encodeURIComponent(ref);
+  if (form.get("paid") !== "yes") redirect(path + "?invalid=1");
+  const error = await reportPayment(ref, String(form.get("utr") || "").trim());
+  if (error) redirect(path + "?invalid=" + error);
+  redirect(path);
+}
+
+export default async function Payment({ b, invalid }: { b: BookingRow & { event_title: string; event_slug: string; tier_name: string }; invalid?: string }) {
+  const reference = b.ref.slice(0, 12);
+  const amount = inr(b.total);
+  const reviewing = b.notes !== draft;
+  const expired = !b.hold_until || Date.parse(b.hold_until) <= Date.now();
+  const uri = paymentUri(b.total, reference);
+  const qr = !expired && !reviewing ? await QRCode.toDataURL(uri, { width: 560, margin: 4 }) : null;
+  const help = <p>Already paid? Don’t pay again. Email <a className="ul" href={`mailto:${site.email}?subject=${reference}`}>{site.email}</a> with your booking reference and receipt.</p>;
+  return <section className="sec upi-page">
+    <article className="ticket">
+      <div className="ticket-top">
+        <span>{b.event_title} · {b.tier_name} × {b.qty}</span>
+        <h1>{reviewing ? "Application received" : expired ? "Hold expired" : "Pay by UPI"}</h1>
+        <strong>{amount} · {reference}</strong>
+        {b.discount > 0 && <span>Includes {inr(b.discount)} off with {b.coupon_code}</span>}
+      </div>
+      <div className="ticket-perf" />
+      <div className="ticket-body upi-body">
+        {expired && !reviewing ? <>{help}<a href={`/events/${b.event_slug}#passes`}>Return to passes</a></> :
+        reviewing ? <>
+          <p>Our team will verify your payment and review your profile. We’ll get back to you on WhatsApp. Please don’t pay again.</p>
+          <a className="ul" href={`/booking/${b.ref}`}>Refresh status</a>
+        </> : <PaymentWindow until={b.hold_until!}>
+          <p>Pay before {dateTime(b.hold_until)} IST. Scan with a UPI app or tap below.</p>
+          <img width="220" height="220" src={qr!} alt={`UPI payment of ${amount} to ${payee}`} />
+          <p><b>{payee}</b><br />{upiId}</p>
+          <a className="btn" href={uri}>Pay {amount} via UPI</a>
+          <form action={submitPayment.bind(null, b.ref)}>
+            <label htmlFor="utr">Enter the 12-digit UPI reference (UTR) from your payment receipt</label>
+            <input id="utr" name="utr" type="text" inputMode="numeric" placeholder="12-digit UTR" autoComplete="off" required pattern="[0-9]{12}" maxLength={12} />
+            <label className="upi-confirm"><input type="checkbox" name="paid" value="yes" required /> I’ve paid {amount} to {payee}</label>
+            {invalid && <p role="alert">{invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
+            <button className="btn" type="submit">Submit for verification</button>
+          </form>
+          <p>Your entry pass is issued only after the team verifies payment. Keep this page open or save the link to check your status.</p>
+          {help}
+        </PaymentWindow>}
+      </div>
+    </article>
+  </section>;
+}

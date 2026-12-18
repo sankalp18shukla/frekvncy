@@ -41,7 +41,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
   const firstOpen = tiers.find((t) => t.state === "on_sale");
   const [tierId, setTierId] = useState(firstOpen?.id ?? "");
   const [qty, setQty] = useState(1);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", profile: "", city: "", notes: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", profile: "", city: "" });
   const [meals, setMeals] = useState<string[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [code, setCode] = useState(""); // applied code
@@ -121,18 +121,23 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       setError({ msg: "Apply your code or clear it to continue.", field: "code" });
       return;
     }
+    if (!q?.ok) return;
     setBusy(true);
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, ...form }),
+        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, expectedTotal: q.total, ...form }),
       });
       const data = await res.json();
       if (!data.ok) {
         setError({ msg: data.error, field: data.field });
         setBusy(false);
         fetchQuote(code);
+        return;
+      }
+      if (data.status === "pending") {
+        window.location.assign("/booking/" + encodeURIComponent(data.ref));
         return;
       }
       setSubmitted(true);
@@ -145,8 +150,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
   if (submitted) return (
     <div ref={receipt} className="checkout" tabIndex={-1} role="status">
       <h3>Application received</h3>
-      <p>We’ve received your details. Our team will review your social profile and contact you on WhatsApp if you’re approved.</p>
-      <p>No payment is due now. Your place is confirmed only when the team verifies payment and sends your entry pass.</p>
+      <p>Your discount covers the full amount. Our team will review your profile and send your pass on WhatsApp if approved.</p>
     </div>
   );
 
@@ -300,10 +304,10 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
         </div>
       )}
 
-      <button className="btn" type="submit" disabled={busy || !tier || (q !== null && !q.ok)}>
-        <Roll>{busy ? "Submitting…" : "Submit application"}</Roll>
+      <button className="btn" type="submit" disabled={busy || !tier || !q?.ok}>
+        <Roll>{busy ? "Please wait…" : q?.total === 0 ? "Submit application" : "Continue to payment"}</Roll>
       </button>
-      <p className="fine">No payment now. We’ll review your profile before sending payment details on WhatsApp.</p>
+      <p className="fine">{q?.total === 0 ? "No payment required." : "We’ll hold your passes for 15 minutes. Pay first, then submit your UPI reference to register."}</p>
     </form>
   );
 }

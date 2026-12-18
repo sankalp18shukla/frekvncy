@@ -1,3 +1,4 @@
+import { reported } from "@/lib/upi";
 import ConfirmAction from "./ConfirmAction";
 import GuestContact from "./GuestContact";
 import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
@@ -58,7 +59,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <option value="">Any</option>
             <option value="review">Profile review</option>
             <option value="paid">Confirmed</option>
-            <option value="pending">Waiting for payment</option>
+            <option value="pending">Pending verification</option>
             <option value="expired">Hold ended</option>
             <option value="refunded">Refunded</option>
             <option value="cancelled">Cancelled</option>
@@ -66,7 +67,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         </label>
         <label className="f" style={{ minWidth: 220, flex: 2 }}>
           Search
-          <input name="q" defaultValue={filters.q} placeholder="Guest, profile, phone or code" />
+          <input name="q" defaultValue={filters.q} placeholder="Guest, phone, code or UTR" />
         </label>
         <button className="b" type="submit">
           Filter
@@ -82,11 +83,13 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         {rows.length === 0 && <div className="card muted">No matching bookings. Try a different filter.</div>}
         {rows.map(b => {
           const st = bookingState(b);
+          const reviewing = st === "pending" && b.notes.startsWith(reported);
           const number = whatsappNumber(b.phone);
           const profile = profileLink(b.instagram);
           const message = st === "paid"
             ? `Your entry to ${b.event_title} is confirmed. Here’s your private QR pass for ${b.qty} guest(s). ${ticketOrigin}/booking/${b.ref}`
-            : `Your profile has been approved for ${b.event_title}. Please pay ${inr(b.total)} using the payment QR by ${dateTime(b.hold_until)} IST. Send us your payment receipt here for verification.`;
+            : reviewing ? `Please share the payment receipt for ${b.ref.slice(0,12)} so we can verify your payment of ${inr(b.total)}.`
+            : `Please contact the team about your booking ${b.ref.slice(0,12)} for ${b.event_title}.`;
           const token = b.pass_token ?? b.id;
           const guest = b.name + " · " + b.event_title + " · " + inr(b.total);
           function action(op: string, label: string, style = "", confirmation = "") {
@@ -103,7 +106,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
           }
           return <article key={b.id} className="card guest-row">
             <div className="guest-top">
-              <span className={`pill ${st}`}>{({review:"Profile review",pending:"Awaiting payment",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:"Expired"})[st]}</span>
+              <span className={`pill ${st}`}>{({review:"Profile review",pending:reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:"Expired"})[st]}</span>
               <span className="tiny">{b.ref.slice(0,12)} · {dateTime(b.created_at)}</span>
             </div>
             <div className="guest-body">
@@ -114,11 +117,11 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
               <div><b>{b.tier_name} × {b.qty}</b><div className="tiny">{b.event_title}</div>
                 <div className="tiny">{mealLabel(b.meals)}</div></div>
               <div><b>{inr(b.total)}</b><div className="tiny">{b.coupon_code} {b.discount > 0 && "−" + inr(b.discount)}</div>
-                {st === "pending" && <div className="tiny">Due by {dateTime(b.hold_until)}</div>}</div>
+                {st === "pending" && <div className="tiny">Hold ends {dateTime(b.hold_until)}</div>}</div>
             </div>
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.notes && <p className="tiny">{b.notes}</p>}
-            {st === "pending" && <p className="payment-note">Attach your payment QR in WhatsApp before sending. Confirm only after checking the payment.</p>}
+            {st === "pending" && <p className="payment-note">Review the profile and match the amount and unique transaction ID against your bank records before confirming.</p>}
             {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
             {b.payment_undone_at && <p className="tiny">Last approval undone {dateTime(b.payment_undone_at)} IST</p>}
             {b.checked_in_at && <p className="tiny">Checked in {dateTime(b.checked_in_at)} IST</p>}
@@ -128,9 +131,9 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
               {st === "paid" && <a className="b light sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>}
               {number && (st === "pending" || st === "paid") &&
                 <a className="b sm" href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-                  {st === "paid" ? "Share pass on WhatsApp ↗" : "Request payment on WhatsApp ↗"}
+                  {st === "paid" ? "Share pass on WhatsApp ↗" : reviewing ? "Request receipt on WhatsApp ↗" : "Contact guest ↗"}
                 </a>}
-              {st === "pending" && action("paid", "Confirm payment & issue QR", "light", "Confirm that the full amount has reached your account. This issues the entry pass.")}
+              {st === "pending" && action("paid", "Confirm payment & issue QR", "light", "Confirm the profile is approved and the full payment has arrived for this booking. This issues the entry pass.")}
               {(st === "pending" || st === "expired") && action("extend", "Renew 24h hold", "light")}
               {st === "paid" && b.total > 0 ? <>
                 {!b.checked_in_at && (b.payment_method === "manual" || b.payment_method === "offline") &&

@@ -26,7 +26,7 @@ export default async function Overview() {
   const due = pending.reduce((s, b) => s + b.total, 0);
   const metrics = [
     ["guests", "To review", review.length, "review"],
-    ["clock", "Awaiting payment", pending.length, "pending"],
+    ["clock", "Pending verification", pending.length, "pending"],
     ["ticket", "Confirmed passes", passes + " / " + capacity, "paid"],
     ["cash", "Collected", inr(revenue), "paid"],
   ] as const;
@@ -35,7 +35,7 @@ export default async function Overview() {
     <>
       <div className="head page-title">
         <h1>Overview</h1>
-        <Link className="b" href="/admin/bookings?status=review">Review applications <Icon name="arrow" /></Link>
+        <Link className="b" href="/admin/bookings?status=pending">Review applications <Icon name="arrow" /></Link>
       </div>
       {focus ? <>
         <section className="adm-hero">
@@ -64,7 +64,7 @@ export default async function Overview() {
                 <i className="h" style={{ width: 100*t.held/Math.max(t.quantity,1)+"%" }} /></div>
               <div className="legend"><span><i style={{background:"var(--accent)"}} />{t.sold} paid</span><span><i style={{background:"#e8a87c"}} />{t.held} held</span></div>
             </div>)}
-            <div className="due">Awaiting payment <b>{inr(due)}</b></div>
+            <div className="due">Pending verification <b>{inr(due)}</b></div>
           </section>
           <section className="card">
             <h2>Meal preferences</h2>

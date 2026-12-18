@@ -1249,3 +1249,15 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
 .meal-choice label:has(:checked) { border-color: var(--wine); background: #5c0a1b10; }
 .meal-choice label:has(:focus-visible) { outline: 2px solid var(--wine); outline-offset: 2px; }
 .code-row input { min-width: 0; }
+
+.upi-page { padding: 110px 14px 60px }
+.upi-page .ticket-top { padding: 24px 18px; gap: 8px }
+.upi-page .ticket-top h1 { font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.05 }
+.upi-body { text-align:center; justify-items:center; padding:24px clamp(16px,5vw,40px); gap:14px; font-size: .97rem }
+.upi-body p { margin:0; max-width:42ch; line-height:1.45; overflow-wrap:anywhere }
+.upi-body img { width:min(220px,100%); height:auto; border-radius:12px }
+.upi-body form { display:grid; gap:14px; width:100%; justify-items:center; border-top:1px solid #5c0a1b33; padding-top:20px }
+.upi-body input { width:100%; max-width:340px; padding:12px; border:1px solid #5c0a1b66; color:inherit; background:#fffbf4; border-radius:8px; font-size:16px }
+.upi-body .btn { font-size:1rem; padding:14px 20px; white-space:normal }
+.upi-confirm { display:flex; align-items:center; gap:10px; cursor:pointer }
+.upi-confirm input { width:18px; height:18px; accent-color:var(--wine) }

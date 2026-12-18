@@ -154,7 +154,7 @@ async function seed(client: Database) {
       { q: "Can I come on my own?", a: "Yes. Most people do. FREKVNCY is built around meeting people offline, and the road trip is the easiest place to start." },
       { q: "What's the difference between early bird and standard?", a: "Same trip, same everything. Early bird passes are ₹6,999 and there are only a few of them. When they're gone, passes are ₹7,999." },
       { q: "Is transport included?", a: "The trip from Lucknow to Bhimtal and back is part of the plan. Exact vehicles and pickup points are shared with confirmed guests." },
-      { q: "How is my place confirmed?", a: "We review your profile first. If approved, you’ll receive a payment QR on WhatsApp. After the team verifies your payment, we’ll send your entry pass to the same number." },
+      { q: "How is my place confirmed?", a: "Scan the UPI QR at checkout and submit your transaction reference. We’ll check your profile and payment before sending your entry pass on WhatsApp." },
       { q: "Can I use a friend's code?", a: "Yes. Enter it at checkout. Referral and discount codes apply to the pass price, and some codes are limited to specific people or a set number of uses." },
       { q: "What if I can't make it?", a: "Write to us as early as you can. Passes can be transferred to a friend before the trip; refunds depend on how close to the date you cancel." },
     ],

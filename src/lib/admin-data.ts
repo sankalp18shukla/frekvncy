@@ -1,3 +1,4 @@
+import { draft } from "./upi";
 import { q } from "./db";
 import type { BookingRow, CouponRow } from "./types";
 
@@ -21,21 +22,21 @@ export async function couponStats(where = "1=1", args: (string | number)[] = [])
         COALESCE(SUM(CASE WHEN b.status = 'paid' THEN b.total ELSE 0 END), 0) AS revenue,
         COALESCE(SUM(CASE WHEN b.status = 'paid' THEN b.discount ELSE 0 END), 0) AS discount_given
        FROM coupons c
-       LEFT JOIN bookings b ON b.coupon_id = c.id
+       LEFT JOIN bookings b ON b.coupon_id = c.id AND b.notes <> ?
        LEFT JOIN events e ON e.id = c.event_id
        LEFT JOIN tiers t ON t.id = c.tier_id
       WHERE ${where}
       GROUP BY c.id, e.title, t.name
       ORDER BY c.active DESC, paid_bookings DESC, c.created_at DESC`,
-    [now, ...args],
+    [now, draft, ...args],
   );
 }
 
 export type BookingListRow = BookingRow & { event_title: string; tier_name: string };
 
 export async function listBookings(f: { event?: string; status?: string; q?: string; limit?: number }): Promise<BookingListRow[]> {
-  const where: string[] = [];
-  const args: (string | number)[] = [];
+  const where: string[] = ["b.notes <> ?"];
+  const args: (string | number)[] = [draft];
   const now = new Date().toISOString();
   if (f.event) {
     where.push("b.event_id = ?");
@@ -52,9 +53,9 @@ export async function listBookings(f: { event?: string; status?: string; q?: str
     args.push(now);
   }
   if (f.q) {
-    where.push("(b.name LIKE ? OR b.email LIKE ? OR b.phone LIKE ? OR b.ref LIKE ? OR b.coupon_code LIKE ? OR b.instagram LIKE ?)");
+    where.push("(b.name LIKE ? OR b.email LIKE ? OR b.phone LIKE ? OR b.ref LIKE ? OR b.coupon_code LIKE ? OR b.instagram LIKE ? OR b.notes LIKE ?)");
     const like = `%${f.q}%`;
-    args.push(like, like, like, like, like, like);
+    args.push(like, like, like, like, like, like, like);
   }
   return q<BookingListRow>(
     `SELECT b.*, e.title AS event_title, t.name AS tier_name

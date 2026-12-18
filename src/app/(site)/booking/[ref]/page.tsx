@@ -1,3 +1,4 @@
+import Payment from "./Payment";
 import QRCode from "qrcode";
 import { ticketOrigin } from "@/lib/ticket";
 import { mealLabel } from "@/lib/application";
@@ -11,8 +12,11 @@ import { dateRange, inr } from "@/lib/format";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your booking", robots: { index: false }, referrer: "no-referrer" };
 
-export default async function BookingPage({ params }: { params: Promise<{ ref: string }> }) {
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ invalid?: string }> }) {
   const b = await getBookingByRef((await params).ref.toUpperCase());
+  if (b?.status === "pending" && b.payment_method === "manual" && b.total > 0) {
+    return <Payment b={b} invalid={(await searchParams).invalid} />;
+  }
   if (!b || b.status !== "paid") notFound();
   const reference = b.ref.slice(0, 12);
   const qr = await QRCode.toDataURL(`${ticketOrigin}/pass/${b.pass_token ?? b.id}`, { width: 480, margin: 4 });
