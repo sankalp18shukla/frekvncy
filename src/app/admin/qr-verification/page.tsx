@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { scannerAccess } from "@/lib/scanner-auth";
 import { lock } from "./actions";
 import Pin from "./Pin";
@@ -16,6 +17,9 @@ export default async function QRVerification() {
       <img src="/brand/logo-word.png" alt="FREKVNCY" />
       {allowed && <form action={lock}><button>Lock</button></form>}
     </header>
+    <Link className="door-back" href="/admin">
+      <span aria-hidden="true">←</span> Back to admin
+    </Link>
     {allowed ? <Roster /> : <Pin />}
   </main>;
 }

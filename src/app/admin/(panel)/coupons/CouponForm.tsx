@@ -9,7 +9,7 @@ export default function CouponForm({ c, events, tiers }: { c?: CouponRow; events
       <div className="grid g4">
         <label className="f">
           Code <small>leave blank to generate</small>
-          <input name="code" defaultValue={c?.code} placeholder="SANKALP10" style={{ textTransform: "uppercase" }} />
+          <input name="code" defaultValue={c?.code} placeholder="RIYA10" style={{ textTransform: "uppercase" }} />
         </label>
         <label className="f">
           Type
@@ -20,7 +20,7 @@ export default function CouponForm({ c, events, tiers }: { c?: CouponRow; events
         </label>
         <label className="f">
           Referrer or owner <small>who gets credit</small>
-          <input name="owner_name" defaultValue={c?.owner_name} placeholder="Sankalp" />
+          <input name="owner_name" defaultValue={c?.owner_name} placeholder="Riya" />
         </label>
         <label className="f">
           Owner contact <small>optional</small>

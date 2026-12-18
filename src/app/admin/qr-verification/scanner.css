@@ -2,6 +2,9 @@
 .door header,.door-counts,.door-list>div,.door-list li,.door-list nav { display:flex; align-items:center; justify-content:space-between; gap:12px }
 .door header { padding:14px 0; border-bottom:1px solid #43253626; min-height:66px }
 .door header img { width:136px; filter:brightness(.15) }
+.door .door-back { display:inline-flex; align-items:center; min-height:44px; gap:8px; color:#67142a; font-weight:600 }
+.door-back span { font-size:20px }
+.door-back:hover { text-decoration:underline; text-underline-offset:3px }
 .door button { background:none; border:none; font-weight:650; cursor:pointer; padding:10px 8px; min-height:42px }
 .door button:focus-visible,.door input:focus,.door select:focus { outline:2px solid #a85c69 }
 .door h1 { font:600 clamp(33px,6vw,43px)/1.1 var(--serif); letter-spacing:-.025em }
