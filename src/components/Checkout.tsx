@@ -116,7 +116,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
     e.preventDefault();
     setError(null);
     if (!whatsappNumber(form.phone)) return setError({ msg: "Enter your WhatsApp number with country code if outside India.", field: "phone" });
-    if (form.profile.trim() && !socialLink(form.profile, form.platform)) return setError({ msg: "Enter just your username or leave it blank.", field: "profile" });
+    if (!socialLink(form.profile, form.platform)) return setError({ msg: "Enter your social username without a profile URL.", field: "profile" });
     if (codeInput.trim() && (!code || !q?.coupon || !q.ok)) {
       setError({ msg: "Apply your code or clear it to continue.", field: "code" });
       return;
@@ -210,8 +210,8 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       </div>
       <div className="row2">
         <div className={`field${fieldErr("profile")}`}>
-          <label htmlFor="ck-profile">Social username (optional)</label>
-          <input id="ck-profile" maxLength={101} value={form.profile} onChange={set("profile")}
+          <label htmlFor="ck-profile">Social username (required)</label>
+          <input id="ck-profile" required maxLength={101} value={form.profile} onChange={set("profile")}
             placeholder="@username" autoCapitalize="none" spellCheck={false} />
           {form.profile.trim() && (
             <label className="ck-platform">

@@ -40,7 +40,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Add an email address we can send your pass to.", field: "email" };
   if (!whatsappNumber(phone)) return { ok: false, error: "Enter a valid WhatsApp number.", field: "phone" };
   const profile = socialLink(input.instagram, input.platform);
-  if (input.instagram.trim() && !profile) return { ok: false, error: "Enter just your username or leave it blank.", field: "profile" };
+  if (!profile) return { ok: false, error: "Enter your social username without a profile URL.", field: "profile" };
   if (!Array.isArray(input.meals) || input.meals.length !== input.qty ||
       input.meals.some(m => m !== "veg" && m !== "nonveg")) {
     return { ok: false, error: "Choose veg or non-veg for each guest.", field: "meals" };
