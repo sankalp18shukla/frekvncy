@@ -8,8 +8,8 @@ export default function Pin() {
   return <form className="door-pin" action={action}>
     <h1>QR verification</h1>
     <label htmlFor="door-pin">Enter your six-digit door PIN</label>
-    <input name="pin" id="door-pin" type="password" inputMode="numeric" autoComplete="off"
-      pattern="[0-9]{6}" minLength={6} maxLength={6} required placeholder="••••••" />
+    <input name="pin" id="door-pin" type="text" spellCheck={false} inputMode="numeric" autoComplete="off"
+      pattern="[0-9]{6}" minLength={6} maxLength={6} required />
     {message && <p role="alert">{message}</p>}
     <button disabled={pending}>{pending ? "Checking…" : "Open guest list"}</button>
   </form>;
