@@ -17,7 +17,7 @@ npm run dev                    # http://localhost:3000
 ```
 
 The database is created and filled with your events on first run (`data/frekvncy.db`):
-On New Roads (early bird ₹6,999 × 5, standard ₹7,999 × 25), Sunset session, THXGIVING '26 and the Diwali house party.
+One for the road (early bird ₹6,999 × 5, standard ₹7,999 × 25), Sunset session, THXGIVING '26 and the Diwali house party.
 
 Admin panel: **/admin**, signed in with `ADMIN_PASSWORD`.
 

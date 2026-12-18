@@ -8,7 +8,7 @@ export const slots = [
   ...media.frames.map((frame,i)=>["From the nights","frame"+i,frame.caption,frame.src]),
   ["Team","founder","Mugdha Roy",media.founder],
   ["Team","aditya","Aditya",""], ["Team","arjun","Arjun",""], ["Team","shafaz","Shafaz",""],
-  ...["trip-departure","trip-kumaon","trip-villa-night","nye-dawn","bus-inside","trip-celebration","nye-sparklers","nye-toast","trip-atlas","trip-fire-center","trip-fire-warm-left","trip-fire-warm-right","trip-fire-paneer","trip-fire-chai-upright","trip-winter-toast","trip-burgundy-room"].map(name=>["On New Roads",name,name.replace(/^(trip-|nye-)/,"").replaceAll("-"," "),"/media/"+name+".webp"]),
+  ...["trip-departure","trip-kumaon","trip-villa-night","nye-dawn","bus-inside","trip-celebration","nye-sparklers","nye-toast","trip-atlas","trip-fire-center","trip-fire-warm-left","trip-fire-warm-right","trip-fire-paneer","trip-fire-chai-upright","trip-winter-toast","trip-burgundy-room"].map(name=>["One for the Road",name,name.replace(/^(trip-|nye-)/,"").replaceAll("-"," "),"/media/"+name+".webp"]),
 ];
 export function validPhoto(src: string) {
   if (/^\/(?!\/)[a-zA-Z0-9._/-]+$/.test(src)) return true;

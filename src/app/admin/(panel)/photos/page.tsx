@@ -17,7 +17,7 @@ export default async function Photos({searchParams}:{searchParams:Promise<Record
         <section className="card" key={group}>
           <h2>{group}</h2>
           {group==="Hero" && <p>Keep the same framing for the animated sparkler and mug. Use a transparent background for the glass.</p>}
-          {group==="On New Roads" && <p>For the hands, toast and illustrated map, match the original positions and transparency.</p>}
+          {group==="One for the Road" && <p>For the hands, toast and illustrated map, match the original positions and transparency.</p>}
           {group==="Team" && <p>Team portraits appear on the homepage as you add them.</p>}
           <div className="photo-grid">
             {slots.filter(([g])=>g===group).map(([,key,label,src])=>

@@ -169,7 +169,7 @@ async function seed(client: Database) {
 
   const evs = [
     {
-      id: "ev_road", slug: "one-for-the-road", title: "On New Roads", tagline: "Take the long way into 2027.",
+      id: "ev_road", slug: "one-for-the-road", title: "One for the road", tagline: "Take the long way into 2027.",
       kind: "Expedition", starts_on: "2026-12-30", ends_on: "2027-01-01", time_label: "Three days",
       city: "Lucknow to Bhimtal", venue: "Chaaya Neer Villa, Bhimtal",
       summary: "A three-day road trip from Lucknow into the Kumaon hills, with a live DJ set on the way and a private New Year's Eve house party at a villa in Bhimtal.",
