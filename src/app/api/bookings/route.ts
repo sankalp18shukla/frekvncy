@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     phone: String(b.phone || ""),
     city: String(b.city || ""),
     instagram: String(b.profile || ""),
+    platform: String(b.platform || "Instagram"),
     meals: b.meals,
     expectedTotal: b.expectedTotal,
     code: String(b.code || ""),

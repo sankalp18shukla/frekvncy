@@ -1,7 +1,7 @@
 "use client";
 
 import Roll from "./Roll";
-import { profileLink, whatsappNumber } from "@/lib/application";
+import { socialLink, socialPlatforms, whatsappNumber } from "@/lib/application";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface PublicTier {
@@ -41,7 +41,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
   const firstOpen = tiers.find((t) => t.state === "on_sale");
   const [tierId, setTierId] = useState(firstOpen?.id ?? "");
   const [qty, setQty] = useState(1);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", profile: "", city: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", profile: "", platform: "Instagram", city: "" });
   const [meals, setMeals] = useState<string[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [code, setCode] = useState(""); // applied code
@@ -116,7 +116,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
     e.preventDefault();
     setError(null);
     if (!whatsappNumber(form.phone)) return setError({ msg: "Enter your WhatsApp number with country code if outside India.", field: "phone" });
-    if (!profileLink(form.profile)) return setError({ msg: "Enter an Instagram @handle or a full link to your social profile.", field: "profile" });
+    if (form.profile.trim() && !socialLink(form.profile, form.platform)) return setError({ msg: "Enter just your username or leave it blank.", field: "profile" });
     if (codeInput.trim() && (!code || !q?.coupon || !q.ok)) {
       setError({ msg: "Apply your code or clear it to continue.", field: "code" });
       return;
@@ -210,9 +210,17 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       </div>
       <div className="row2">
         <div className={`field${fieldErr("profile")}`}>
-          <label htmlFor="ck-profile">Social profile (required)</label>
-          <input id="ck-profile" required maxLength={500} value={form.profile} onChange={set("profile")} placeholder="@handle or profile URL" />
-          <span className="hint">Instagram @handle or a link to LinkedIn, Facebook or another social profile.</span>
+          <label htmlFor="ck-profile">Social username (optional)</label>
+          <input id="ck-profile" maxLength={101} value={form.profile} onChange={set("profile")}
+            placeholder="@username" autoCapitalize="none" spellCheck={false} />
+          {form.profile.trim() && (
+            <label className="ck-platform">
+              Platform
+              <select value={form.platform} onChange={e => setForm({ ...form, platform: e.target.value })}>
+                {Object.keys(socialPlatforms).map(platform => <option key={platform}>{platform}</option>)}
+              </select>
+            </label>
+          )}
         </div>
         <div className="field">
           <label htmlFor="ck-city">City (optional)</label>

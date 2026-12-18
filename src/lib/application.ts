@@ -1,3 +1,17 @@
+export const socialPlatforms = {
+  Instagram: "https://www.instagram.com/",
+  LinkedIn: "https://www.linkedin.com/in/",
+  Facebook: "https://www.facebook.com/",
+  X: "https://x.com/",
+};
+
+export function socialLink(raw: string, platform = "Instagram") {
+  const username = raw.trim().replace(/^@/, "");
+  if (!Object.hasOwn(socialPlatforms, platform) || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/.test(username) ||
+      username.includes("..") || username.endsWith(".")) return "";
+  return socialPlatforms[platform as keyof typeof socialPlatforms] + username;
+}
+
 // Existing Instagram handles and new links share one profile field.
 export function profileLink(raw: string) {
   const s = raw.trim();

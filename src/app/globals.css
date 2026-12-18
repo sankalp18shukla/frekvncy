@@ -1261,3 +1261,6 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
 .upi-body .btn { font-size:1rem; padding:14px 20px; white-space:normal }
 .upi-confirm { display:flex; align-items:center; gap:10px; cursor:pointer }
 .upi-confirm input { width:18px; height:18px; accent-color:var(--wine) }
+
+.checkout .ck-platform { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; font-size:.88rem }
+.ck-platform select { font:inherit; color:inherit; background:transparent; padding:8px; border:1px solid #5c0a1b55; border-radius:8px }
