@@ -1283,8 +1283,36 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
 .checkout .policy-check,.checkout .pay-choice { display:flex; align-items:flex-start; gap:12px; font-size:.94rem; cursor:pointer; line-height:1.5 }
 .checkout .policy-check input,.checkout .pay-choice input { flex:none; width:18px; height:18px; margin:3px 0 0; accent-color:var(--wine) }
 .checkout .policy-check a { text-decoration:underline; text-underline-offset:3px }
-.trip-chat { position:fixed; right:16px; bottom:max(16px,env(safe-area-inset-bottom)); z-index:45; padding:10px 17px; border-radius:30px; color:#fff; background:#12694e; font-size:.9rem; font-weight:600 }
-body:has(.checkout:focus-within) .trip-chat { display:none }
+.trip-chat {
+  position: fixed;
+  right: calc(clamp(16px, 2vw, 30px) + env(safe-area-inset-right));
+  bottom: calc(clamp(16px, 2vw, 30px) + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 5vw, 56px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff0db;
+  background: linear-gradient(145deg, #641d2c, #300711);
+  border: 1px solid #f7cdab99;
+  box-shadow: 0 5px 18px #18000855, inset 0 1px 0 #ffffff12;
+  transition: opacity .18s, transform .18s, border-color .18s;
+}
+.trip-chat[data-covered="true"], body:has(.checkout:focus-within) .trip-chat,
+body:has(.nav-links.open) .trip-chat {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.trip-chat:focus-visible { outline: 2px solid #fff0db; outline-offset: 4px; }
+@media (hover: hover) {
+  .trip-chat:hover { border-color: currentColor; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trip-chat { transition: none; }
+  .trip-chat:hover { transform: none; }
+}
 .checkout .fine { margin:0 }
 .checkout .fine + .fine { margin-top:-10px }
 .pay-plan { display:grid; gap:16px; margin:0; padding:18px 0; border:0; border-bottom:1px solid #5c0a1b38; min-width:0 }

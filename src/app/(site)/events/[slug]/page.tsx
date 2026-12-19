@@ -1,3 +1,4 @@
+import TripChat from "@/components/TripChat";
 import { advanceAvailable } from "@/lib/upi";
 import { bookingInfo, channel, chat, enquiry, itinerary } from "@/lib/trip";
 import { redirect } from "next/navigation";
@@ -75,7 +76,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
-      {road && chat && <a className="trip-chat" href={chat} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
+      {road && chat && <TripChat />}
       {trip && <link rel="preload" as="image" href={event.cover_image || media.busRoad} fetchPriority="high" />}
       {trip && <link rel="preload" as="image" href={pics["trip-burgundy-room"]} />}
       {road && <RoadReveals />}
