@@ -1,5 +1,4 @@
 import TripChat from "@/components/TripChat";
-import { advanceAvailable } from "@/lib/upi";
 import { bookingInfo, channel, chat, enquiry, itinerary } from "@/lib/trip";
 import { redirect } from "next/navigation";
 import { roadOnly, roadSlug, holdingPath, previewOnly } from "@/lib/launch";
@@ -58,7 +57,7 @@ export default async function EventPage({ params }: Props) {
 
   const trip = event.layout === "expedition";
   const road = event.slug === "one-for-the-road";
-  const info = road && upcoming ? bookingInfo(tiers, advanceAvailable()) : null;
+  const info = road && upcoming ? bookingInfo(tiers) : null;
   const faq = new Map((d.faq ?? []).map(({ q, a }) => [q, a]));
   info?.answers.forEach((answer, question) => faq.set(question, answer));
   const pub: PublicTier[] = tiers
@@ -315,7 +314,7 @@ export default async function EventPage({ params }: Props) {
         <h2>Safety &amp; host</h2>
         <div>
           <article><h3>Meet Mugdha</h3><p>FREKVNCY founder Mugdha Roy hosts the trip. Coming solo? Meet the group on WhatsApp before we leave Lucknow.</p></article>
-          <article><h3>Before boarding</h3><p>We check each guest’s social profile and government photo ID. We have zero tolerance for harassment. Speak to the host if you feel unsafe.</p></article>
+          <article><h3>Before boarding</h3><p>We review your social profile and verify your government photo ID on WhatsApp. Bring the same original ID for the in-person check before boarding. We have zero tolerance for harassment. Speak to the host if you feel unsafe.</p></article>
           <article><h3>At the villa</h3><p>Chaaya Neer Villa in Nishola has warm bedding for winter. Join us by the bonfire under the pines on New Year’s Eve.</p></article>
         </div>
       </section>}
@@ -328,7 +327,7 @@ export default async function EventPage({ params }: Props) {
               <p className="lede">{info && <strong>21+ only. </strong>}Choose your passes, pay by UPI and submit your payer UPI ID and 12-digit UTR. We’ll send your entry QR on WhatsApp after full payment, profile and ID checks.</p>
               {info ? <>
                 <p className="dim">{info.prices}</p>
-                <p>{info.advance}</p>
+                <p>Pay the full amount after discounts at checkout.</p>
               </> : trip && (
                 <p className="dim">
                   Early bird passes are {inr(tiers.find((t) => t.sort === 0)?.price ?? 6999)} until they run out. After that, passes are{" "}

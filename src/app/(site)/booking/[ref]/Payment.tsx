@@ -40,7 +40,7 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
       <div className="ticket-body upi-body">
         {expired && !reviewing ? <>{help}<a href={`/events/${b.event_slug}#passes`}>Return to passes</a></> :
         reviewing ? <>
-          <p>Our team will verify your payment and review your profile. We’ll get back to you on WhatsApp. Please don’t pay again.</p>
+          <p>Our team will verify your payment and review your profile. We’ll contact you on WhatsApp to verify each guest’s government photo ID. Bring the same original ID for the in-person check before boarding. Please don’t pay again.</p>
           {advance && <p>Save this private link. Once your advance is verified, return here to pay the balance.</p>}
           <a className="ul" href={`/booking/${b.ref}`}>Refresh status</a>
         </> : <PaymentWindow until={b.hold_until!}>

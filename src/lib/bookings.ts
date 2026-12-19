@@ -1,4 +1,4 @@
-import { advanceAvailable, balanceDeadline, dueNow, policyVersion, draft, payerPattern, reported, upiId } from "./upi";
+import { balanceDeadline, policyVersion, draft, payerPattern, reported, upiId } from "./upi";
 import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
@@ -52,9 +52,9 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const event = await getEventBySlug(input.eventSlug);
   if (!event || !event.ticketing) return { ok: false, error: "Passes for this event aren't on sale." };
 
-  if (input.policy !== policyVersion) return { ok: false, error: "Please read and accept the Privacy & Refund Policy." };
-  if (input.plan !== "full" && !(input.plan === "deposit" && event.id === "ev_road" && advanceAvailable())) {
-    return { ok: false, error: "Select full payment. The advance window is closed." };
+  if (input.policy !== policyVersion) return { ok: false, error: "Please refresh the page and accept the updated Privacy & Refund Policy." };
+  if (input.plan !== "full") {
+    return { ok: false, error: "Full payment is required. Refresh the page to continue." };
   }
   const client = await db();
   const tx = await client.transaction("write");
@@ -75,7 +75,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
       await tx.rollback();
       return { ok: false, error: qt.couponError, field: "code" };
     }
-    if (input.expectedTotal !== qt.total || input.expectedDue !== dueNow({total:qt.total, qty:input.qty, payment_plan:input.plan})) {
+    if (input.expectedTotal !== qt.total || input.expectedDue !== qt.total) {
       await tx.rollback();
       return { ok: false, error: "The price changed. Check the new total and continue again." };
     }

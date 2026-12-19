@@ -1,6 +1,6 @@
 "use client";
 
-import { advanceAvailable, dueNow, policyVersion } from "@/lib/upi";
+import { policyVersion } from "@/lib/upi";
 import Roll from "./Roll";
 import { socialLink, socialPlatforms, whatsappNumber } from "@/lib/application";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -32,13 +32,6 @@ const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
 export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tiers: PublicTier[] }) {
   const [consent, setConsent] = useState(false);
-  const [plan, setPlan] = useState<"full" | "deposit">("full");
-  const [allowAdvance, setAllowAdvance] = useState(false);
-  useEffect(() => {
-    const enabled = eventSlug === "one-for-the-road" && advanceAvailable();
-    setAllowAdvance(enabled);
-    if (enabled) setPlan("deposit");
-  }, [eventSlug]);
   const [submitted, setSubmitted] = useState(false);
   const receipt = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -63,7 +56,6 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
   const max = tier ? Math.min(tier.max, tier.remaining) : 1;
 
   const total = q?.ok ? q.total : (tier?.price ?? 0) * qty;
-  const amount = dueNow({ total, qty, payment_plan: plan });
   const preview = socialLink(form.profile, form.platform);
   const complete = form.name.trim().length >= 2 && !!whatsappNumber(form.phone) &&
     !!preview && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) &&
@@ -142,7 +134,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, expectedTotal: q.total, expectedDue: amount, policy: policyVersion, plan, ...form }),
+        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, expectedTotal: q.total, expectedDue: q.total, policy: policyVersion, plan: "full", ...form }),
       });
       const data = await res.json();
       if (!data.ok) {
@@ -318,25 +310,14 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
           </div>
         )}
         <div className="total">
-          <span>Total</span>
-          <span>{inr(q?.ok ? q.total : (tier?.price ?? 0) * qty)}</span>
+          <span>Total due now</span>
+          <span>{inr(total)}</span>
         </div>
       </div>
 
-      {allowAdvance && <fieldset className="pay-plan">
-        <legend>When would you like to pay?</legend>
-        <label className="pay-choice">
-          <input type="radio" name="plan" checked={plan === "deposit"} onChange={() => setPlan("deposit")} />
-          <span><b>Reserve with {inr(2000 * qty)} now</b><br />₹2,000 per guest · {inr(total - 2000 * qty)} due 26–27 Dec</span>
-        </label>
-        <label className="pay-choice">
-          <input type="radio" name="plan" checked={plan === "full"} onChange={() => setPlan("full")} />
-          <span>Pay the full {inr(total)} now</span>
-        </label>
-      </fieldset>}
       <label className="policy-check">
         <input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
-        <span>I’m 21 or older and agree to the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy &amp; Refund Policy</a>, including profile and ID checks, team cancellation discretion and refund terms.</span>
+        <span>I’m 21 or older and agree to the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy &amp; Refund Policy</a>, including profile review, ID checks on WhatsApp and in person, team cancellation discretion and refund terms.</span>
       </label>
 
       {(error || (q && !q.ok && q.error)) && (
