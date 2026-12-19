@@ -1293,12 +1293,24 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
   width: clamp(50px, 5vw, 56px);
   aspect-ratio: 1;
   border-radius: 50%;
-  color: #fff0db;
-  background: linear-gradient(145deg, #641d2c, #300711);
-  border: 1px solid #f7cdab99;
-  box-shadow: 0 5px 18px #18000855, inset 0 1px 0 #ffffff12;
-  transition: opacity .18s, transform .18s, border-color .18s;
+  color: #fffaf5;
+  border: 0;
+  background:
+    radial-gradient(ellipse at 24% 0%, #ffffff42, transparent 60%),
+    radial-gradient(ellipse at 90% 105%, #ffc7b733, transparent 52%),
+    linear-gradient(140deg, #ffffff12 42%, transparent 46%),
+    #25131d99;
+  box-shadow: 0 5px 18px #13030b33;
+  transition: opacity .18s, transform .18s;
 }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .trip-chat {
+    background-color: #20061366;
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    backdrop-filter: blur(14px) saturate(145%);
+  }
+}
+.trip-chat svg { filter: drop-shadow(0 1px 2px #20061366); }
 .trip-chat[data-covered="true"], body:has(.checkout:focus-within) .trip-chat,
 body:has(.nav-links.open) .trip-chat {
   visibility: hidden;
@@ -1307,7 +1319,7 @@ body:has(.nav-links.open) .trip-chat {
 }
 .trip-chat:focus-visible { outline: 2px solid #fff0db; outline-offset: 4px; }
 @media (hover: hover) {
-  .trip-chat:hover { border-color: currentColor; transform: translateY(-2px); }
+  .trip-chat:hover { transform: translateY(-2px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .trip-chat { transition: none; }
