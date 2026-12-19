@@ -1292,6 +1292,7 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
   place-items: center;
   width: clamp(50px, 5vw, 56px);
   aspect-ratio: 1;
+  overflow: hidden;
   border-radius: 50%;
   color: #fffaf5;
   border: 0;
@@ -1308,6 +1309,20 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
     background-color: #20061366;
     -webkit-backdrop-filter: blur(14px) saturate(145%);
     backdrop-filter: blur(14px) saturate(145%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trip-chat::before {
+    content: "";
+    position: absolute;
+    inset: -25% 25%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #fff6e93d 38%, #fffefa85 48%, #fff9ef29 60%, transparent);
+    animation: trip-chat-glint 3.6s linear infinite;
+  }
+  @keyframes trip-chat-glint {
+    from { transform: translateX(-200%) rotate(28deg); }
+    52%, to { transform: translateX(200%) rotate(28deg); }
   }
 }
 .trip-chat svg { filter: drop-shadow(0 1px 2px #20061366); }
