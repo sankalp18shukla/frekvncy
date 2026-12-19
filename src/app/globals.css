@@ -1271,5 +1271,19 @@ body:has([data-road]) .footer-word .wm-shine { animation: none; display: none; }
 .trip-safety h3 { font:600 clamp(1.65rem,2.4vw,2.5rem)/1.15 var(--serif); color:#ffdcab }
 .trip-safety p { margin:12px 0 0; color:var(--cream-dim); line-height:1.6 }
 @media(max-width:800px){.trip-safety>div{grid-template-columns:1fr}}
+.road-policy { max-width:740px; padding-block:125px 85px; line-height:1.7; overflow-wrap:anywhere }
+.road-policy h1 { font:500 clamp(3rem,7vw,5.5rem)/1 var(--serif); margin:20px 0 32px }
+.road-policy h2 { font:600 clamp(1.8rem,4vw,2.4rem)/1.08 var(--serif); margin:40px 0 14px }
+.road-policy p { margin-top:14px; color:var(--cream-dim) }
+.road-policy .smallcaps { margin-top:42px; color:#ffcf9e }
+.road-policy strong,.road-policy a { color:var(--cream) }
+.checkout .policy-check,.checkout .pay-choice { display:flex; align-items:flex-start; gap:12px; font-size:.94rem; cursor:pointer; line-height:1.5 }
+.checkout .policy-check input,.checkout .pay-choice input { flex:none; width:18px; height:18px; margin:3px 0 0; accent-color:var(--wine) }
+.checkout .policy-check a { text-decoration:underline; text-underline-offset:3px }
 .trip-chat { position:fixed; right:16px; bottom:max(16px,env(safe-area-inset-bottom)); z-index:45; padding:10px 17px; border-radius:30px; color:#fff; background:#12694e; font-size:.9rem; font-weight:600 }
 body:has(.checkout:focus-within) .trip-chat { display:none }
+.checkout .fine { margin:0 }
+.checkout .fine + .fine { margin-top:-10px }
+.pay-plan { display:grid; gap:16px; margin:0; padding:18px 0; border:0; border-bottom:1px solid #5c0a1b38; min-width:0 }
+.pay-plan legend { font-weight:650; font-size:1.08rem }
+.checkout .policy-check { margin-top:4px }

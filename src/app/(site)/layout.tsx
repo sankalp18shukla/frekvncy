@@ -25,6 +25,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             </p>
             <nav aria-label="Footer">
               {roadOnly ? <Link href={roadPath}>One for the Road</Link> : <Link href="/events">All events</Link>}
+              <Link href="/privacy-policy">Privacy &amp; Refund Policy</Link>
               <a href={site.instagram} target="_blank" rel="noopener noreferrer">
                 Instagram
               </a>

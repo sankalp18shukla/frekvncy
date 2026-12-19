@@ -20,6 +20,9 @@ export async function POST(req: Request) {
     platform: String(b.platform || "Instagram"),
     meals: b.meals,
     expectedTotal: b.expectedTotal,
+    policy: b.policy,
+    plan: b.plan,
+    expectedDue: b.expectedDue,
     code: String(b.code || ""),
   });
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });

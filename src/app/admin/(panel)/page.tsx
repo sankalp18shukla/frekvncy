@@ -1,3 +1,4 @@
+import { advancePerGuest, dueNow } from "@/lib/upi";
 import Link from "next/link";
 import { bookingState, couponStats, listBookings } from "@/lib/admin-data";
 import { isUpcoming, listEvents, tierViews } from "@/lib/events";
@@ -15,6 +16,7 @@ export default async function Overview() {
   const paid = bookings.filter((b) => b.status === "paid");
   const pending = bookings.filter((b) => bookingState(b) === "pending");
   const revenue = paid.reduce((s, b) => s + b.total, 0);
+  const advances = pending.reduce((s, b) => s + (b.advance_verified_at ? advancePerGuest * b.qty : 0), 0);
   const passes = paid.reduce((s, b) => s + b.qty, 0);
   const capacity = tiers.reduce((s, t) => s + t.quantity, 0);
   const referrals = (await couponStats()).filter((c) => c.paid_bookings > 0 || c.pending_bookings > 0).slice(0, 8);
@@ -23,12 +25,12 @@ export default async function Overview() {
   const review = bookings.filter(b => b.status === "review");
   const meals = paid.flatMap(b => b.meals?.split(",") ?? []);
   const veg = meals.filter(m => m === "veg").length;
-  const due = pending.reduce((s, b) => s + b.total, 0);
+  const due = pending.reduce((s, b) => s + dueNow(b), 0);
   const metrics = [
     ["guests", "To review", review.length, "review"],
     ["clock", "Pending verification", pending.length, "pending"],
     ["ticket", "Confirmed passes", passes + " / " + capacity, "paid"],
-    ["cash", "Collected", inr(revenue), "paid"],
+    ["cash", "Fully paid", inr(revenue), "paid"],
   ] as const;
 
   return (
@@ -64,7 +66,8 @@ export default async function Overview() {
                 <i className="h" style={{ width: 100*t.held/Math.max(t.quantity,1)+"%" }} /></div>
               <div className="legend"><span><i style={{background:"var(--accent)"}} />{t.sold} paid</span><span><i style={{background:"#e8a87c"}} />{t.held} held</span></div>
             </div>)}
-            <div className="due">Pending verification <b>{inr(due)}</b></div>
+            <div className="due">Verified advances on hold <b>{inr(advances)}</b></div>
+            <div className="due">Next payment due or in review <b>{inr(due)}</b></div>
           </section>
           <section className="card">
             <h2>Meal preferences</h2>

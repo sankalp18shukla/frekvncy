@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
-import { approveProfile, makeRef, markPaid, reversePayment } from "@/lib/bookings";
+import { confirmAdvance, approveProfile, makeRef, markPaid, reversePayment } from "@/lib/bookings";
 import { ensurePhotos, slots, validPhoto } from "@/lib/photos";
 import { db, newId, q1, run } from "@/lib/db";
 import { normCode } from "@/lib/pricing";
@@ -216,6 +216,10 @@ export async function bookingAction(f: FormData) {
   }
   const target = "/admin/bookings?q=" + encodeURIComponent(str(f, "lookup"));
   const version = str(f, "version");
+  if (op === "advance") {
+    if (!await confirmAdvance(id, version)) back(to, "This advance is no longer available to confirm.", true);
+    back(target, "Advance confirmed. Send the guest their private balance link.");
+  }
   if (op === "paid") {
     if (!await markPaid({ id, hold: version })) back(to, "Hold changed or expired. Refresh before confirming.", true);
     back(target, "Payment confirmed. Download the entry pass or share it on WhatsApp.");

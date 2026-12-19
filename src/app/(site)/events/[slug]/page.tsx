@@ -310,7 +310,7 @@ export default async function EventPage({ params }: Props) {
         <h2>Safety &amp; host</h2>
         <div>
           <article><h3>Meet Mugdha</h3><p>FREKVNCY founder Mugdha Roy hosts the trip. Coming solo? Meet the group on WhatsApp before we leave Lucknow.</p></article>
-          <article><h3>Before boarding</h3><p>We review each guest’s social profile before confirming their place. We have zero tolerance for harassment. Speak to the host if you feel unsafe.</p></article>
+          <article><h3>Before boarding</h3><p>We check each guest’s social profile and government photo ID. We have zero tolerance for harassment. Speak to the host if you feel unsafe.</p></article>
           <article><h3>At the villa</h3><p>Chaaya Neer Villa in Nishola has warm bedding for winter. Join us by the bonfire under the pines on New Year’s Eve.</p></article>
         </div>
       </section>}
@@ -320,7 +320,7 @@ export default async function EventPage({ params }: Props) {
           <div className="wrap passes">
             <div className="passes-intro">
               <h2>Get your pass</h2>
-              <p className="lede">Choose your passes, pay by UPI and submit your payer UPI ID and 12-digit UTR. We’ll send your entry QR on WhatsApp after checking your profile and payment.</p>
+              <p className="lede">Choose your passes, pay by UPI and submit your payer UPI ID and 12-digit UTR. We’ll send your entry QR on WhatsApp after full payment, profile and ID checks.</p>
               {trip && (
                 <p className="dim">
                   Early bird passes are {inr(tiers.find((t) => t.sort === 0)?.price ?? 6999)} until they run out. After that, passes are{" "}
@@ -365,7 +365,7 @@ export default async function EventPage({ params }: Props) {
               {d.faq.map((f) => (
                 <details key={f.q}>
                   <summary>{f.q}</summary>
-                  <p>{road && f.q === "Is transport included?" ? transport : road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile and payment before sending your entry pass on WhatsApp." : f.a}</p>
+                  <p>{road && f.q === "Is transport included?" ? transport : road && f.q === "What if I can't make it?" ? <>Contact us as soon as you can. Transfers require team approval. See our <Link href="/privacy-policy" className="ul">refund policy</Link> for cancellations.</> : road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile, ID and full payment before sending your entry pass on WhatsApp." : f.a}</p>
                 </details>
               ))}
             </div>

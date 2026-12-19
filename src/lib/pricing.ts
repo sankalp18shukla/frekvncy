@@ -89,7 +89,9 @@ export async function quote(input: QuoteInput, exec?: Exec): Promise<Quote> {
   if (qty > tier.remaining) return { ...base, tier, error: `Only ${tier.remaining} left in this pass.` };
 
   const unit = tier.price;
+  const floor = input.eventId === "ev_road" ? 6999 * qty : 0;
   const subtotal = unit * qty;
+  if (subtotal < floor) return { ...base, tier, error: "This price needs to be checked by the team." };
   const out: Quote = { ok: true, tier, unit, subtotal, discount: 0, total: subtotal };
 
   const code = normCode(input.code);
@@ -103,11 +105,13 @@ export async function quote(input: QuoteInput, exec?: Exec): Promise<Quote> {
     });
     if (res.error || !res.coupon) return { ...out, couponError: res.error };
     const c = res.coupon;
-    const discount =
+    const requested =
       c.discount_type === "percent" ? Math.round((subtotal * Math.min(100, c.discount_value)) / 100) : Math.min(subtotal, c.discount_value);
+    const discount = Math.min(requested, subtotal - floor);
+    if (requested && !discount) return { ...out, couponError: "This pass is already at the ₹6,999 minimum. Clear the code to continue." };
     out.discount = discount;
     out.total = subtotal - discount;
-    out.coupon = { id: c.id, code: c.code, label: couponLabel(c), kind: c.kind, owner: c.owner_name };
+    out.coupon = { id: c.id, code: c.code, label: discount < requested ? "Limited to the ₹6,999 minimum per guest" : couponLabel(c), kind: c.kind, owner: c.owner_name };
   }
   return out;
 }

@@ -10,3 +10,12 @@ export function paymentUri(total: number, reference: string) {
   });
   return "upi://pay?" + params.toString().replaceAll("+", "%20");
 }
+
+export const policyVersion = "2026-12-19";
+export const advancePerGuest = 2000;
+export const balanceDeadline = "2026-12-27T18:30:00.000Z";
+export const advanceAvailable = (time = Date.now()) => time < Date.parse("2026-12-26T18:30:00Z");
+export function dueNow(b: { total: number; qty: number; payment_plan?: string | null; advance_verified_at?: string | null }) {
+  const advance = b.qty * advancePerGuest;
+  return b.payment_plan !== "deposit" ? b.total : b.advance_verified_at ? b.total - advance : advance;
+}

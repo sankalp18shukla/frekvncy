@@ -1,4 +1,4 @@
-import { reported } from "@/lib/upi";
+import { reported, dueNow } from "@/lib/upi";
 import ConfirmAction from "./ConfirmAction";
 import GuestContact from "./GuestContact";
 import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
@@ -84,21 +84,24 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         {rows.map(b => {
           const st = bookingState(b);
           const reviewing = st === "pending" && b.notes.startsWith(reported);
+          const advance = b.payment_plan === "deposit" && !b.advance_verified_at;
+          const balanceDue = !!b.advance_verified_at && !b.notes && st === "pending";
           const number = whatsappNumber(b.phone);
           const profile = profileLink(b.instagram);
           const message = st === "paid"
             ? `Your entry to ${b.event_title} is confirmed. Here’s your private QR pass for ${b.qty} guest(s). ${ticketOrigin}/booking/${b.ref}`
-            : reviewing ? `Please share the payment receipt for ${b.ref.slice(0,12)} so we can verify your payment of ${inr(b.total)}.`
+            : balanceDue ? `Your advance for ${b.event_title} is confirmed. Pay the balance of ${inr(dueNow(b))} by 27 Dec and submit the new UTR here: ${ticketOrigin}/booking/${b.ref}`
+            : reviewing ? `Please share the payment receipt for ${b.ref.slice(0,12)} so we can verify your payment of ${inr(dueNow(b))}.`
             : `Please contact the team about your booking ${b.ref.slice(0,12)} for ${b.event_title}.`;
           const token = b.pass_token ?? b.id;
-          const guest = b.name + " · " + b.event_title + " · " + inr(b.total);
+          const guest = b.name + " · " + b.event_title + " · " + inr(st === "pending" ? dueNow(b) : b.total);
           function action(op: string, label: string, style = "", confirmation = "") {
             return <form action={bookingAction}>
               <input type="hidden" name="id" value={b.id} />
               <input type="hidden" name="op" value={op} />
               <input type="hidden" name="lookup" value={b.ref.slice(0, 12)} />
               <input type="hidden" name="back" value={backTo} />
-              <input type="hidden" name="version" value={op === "paid" ? b.hold_until ?? "" : token} />
+              <input type="hidden" name="version" value={op === "paid" || op === "advance" ? b.hold_until ?? "" : token} />
               {confirmation
                 ? <ConfirmAction label={label} description={guest + ". " + confirmation} danger={style === "danger"} />
                 : <button className={`b sm ${style}`} type="submit">{label}</button>}
@@ -106,7 +109,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
           }
           return <article key={b.id} className="card guest-row">
             <div className="guest-top">
-              <span className={`pill ${st}`}>{({review:"Profile review",pending:reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:"Expired"})[st]}</span>
+              <span className={`pill ${st}`}>{({review:"Profile review",pending:balanceDue ? "Balance due" : reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:"Expired"})[st]}</span>
               <span className="tiny">{b.ref.slice(0,12)} · {dateTime(b.created_at)}</span>
             </div>
             <div className="guest-body">
@@ -120,6 +123,8 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                 {st === "pending" && <div className="tiny">Hold ends {dateTime(b.hold_until)}</div>}</div>
             </div>
             <GuestContact phone={b.phone} number={number} profile={profile} />
+            {b.payment_plan === "deposit" && <p className="tiny">{inr(2000 * b.qty)} advance {b.advance_verified_at ? "verified" : "to check"} · {inr(b.total - 2000 * b.qty)} balance {st === "paid" ? "paid" : "due 26–27 Dec"}</p>}
+            {b.advance_receipt && <p className="tiny">Advance · {b.advance_receipt}</p>}
             {b.notes && <p className="tiny">{b.notes}</p>}
             {st === "pending" && <p className="payment-note">Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming.</p>}
             {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
@@ -131,15 +136,16 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
               {st === "paid" && <a className="b light sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>}
               {number && (st === "pending" || st === "paid") &&
                 <a className="b sm" href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-                  {st === "paid" ? "Share pass on WhatsApp ↗" : reviewing ? "Request receipt on WhatsApp ↗" : "Contact guest ↗"}
+                  {st === "paid" ? "Share pass on WhatsApp ↗" : balanceDue ? "Send balance link ↗" : reviewing ? "Request receipt on WhatsApp ↗" : "Contact guest ↗"}
                 </a>}
-              {st === "pending" && action("paid", "Confirm payment & issue QR", "light", "Confirm the profile is approved and the full payment has arrived for this booking. This issues the entry pass.")}
+              {advance && reviewing && action("advance", "Confirm advance", "light", "Verify the profile and receipt of " + inr(dueNow(b)) + ". This reserves the seat without issuing a pass.")}
+              {st === "pending" && !advance && !balanceDue && action("paid", "Confirm payment & issue QR", "light", "Confirm the profile and government ID are approved and the full payment has arrived for this booking. This issues the entry pass.")}
               {(st === "pending" || st === "expired") && action("extend", "Renew 24h hold", "light")}
               {st === "paid" && b.total > 0 ? <>
                 {!b.checked_in_at && (b.payment_method === "manual" || b.payment_method === "offline") &&
                   action("undo", "Undo approval", "light", "This invalidates the QR and private link and starts a new 24-hour payment hold. No money is returned.")}
                 {action("refund", "Record refund", "danger", "Use this only after returning the full payment to the guest. This revokes the pass and releases the seats. It does not transfer money.")}
-              </> : action("cancel", st === "review" ? "Decline" : "Cancel", "danger", "This closes the booking and releases any held seats.")}
+              </> : action("cancel", st === "review" ? "Decline" : "Cancel", "danger", "This releases the seats. Check whether a refund is due and return it manually. No money is transferred here.")}
             </div>}
           </article>;
         })}

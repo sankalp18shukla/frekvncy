@@ -1,5 +1,6 @@
 "use client";
 
+import { advanceAvailable, dueNow, policyVersion } from "@/lib/upi";
 import Roll from "./Roll";
 import { socialLink, socialPlatforms, whatsappNumber } from "@/lib/application";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,6 +31,14 @@ interface QuoteRes {
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
 export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tiers: PublicTier[] }) {
+  const [consent, setConsent] = useState(false);
+  const [plan, setPlan] = useState<"full" | "deposit">("full");
+  const [allowAdvance, setAllowAdvance] = useState(false);
+  useEffect(() => {
+    const enabled = eventSlug === "one-for-the-road" && advanceAvailable();
+    setAllowAdvance(enabled);
+    if (enabled) setPlan("deposit");
+  }, [eventSlug]);
   const [submitted, setSubmitted] = useState(false);
   const receipt = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -53,7 +62,12 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
   const tier = tiers.find((t) => t.id === tierId);
   const max = tier ? Math.min(tier.max, tier.remaining) : 1;
 
+  const total = q?.ok ? q.total : (tier?.price ?? 0) * qty;
+  const amount = dueNow({ total, qty, payment_plan: plan });
   const preview = socialLink(form.profile, form.platform);
+  const complete = form.name.trim().length >= 2 && !!whatsappNumber(form.phone) &&
+    !!preview && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) &&
+    Array.from({ length: qty }, (_, i) => meals[i]).every(Boolean);
   const fetchQuote = useCallback(
     async (c: string) => {
       if (!tierId) return null;
@@ -122,13 +136,13 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       setError({ msg: "Apply your code or clear it to continue.", field: "code" });
       return;
     }
-    if (!q?.ok) return;
+    if (!consent || !complete || !q?.ok) return;
     setBusy(true);
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, expectedTotal: q.total, ...form }),
+        body: JSON.stringify({ eventSlug, tierId, qty, meals: meals.slice(0, qty), code, expectedTotal: q.total, expectedDue: amount, policy: policyVersion, plan, ...form }),
       });
       const data = await res.json();
       if (!data.ok) {
@@ -309,16 +323,33 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
         </div>
       </div>
 
+      {allowAdvance && <fieldset className="pay-plan">
+        <legend>When would you like to pay?</legend>
+        <label className="pay-choice">
+          <input type="radio" name="plan" checked={plan === "deposit"} onChange={() => setPlan("deposit")} />
+          <span><b>Reserve with {inr(2000 * qty)} now</b><br />₹2,000 per guest · {inr(total - 2000 * qty)} due 26–27 Dec</span>
+        </label>
+        <label className="pay-choice">
+          <input type="radio" name="plan" checked={plan === "full"} onChange={() => setPlan("full")} />
+          <span>Pay the full {inr(total)} now</span>
+        </label>
+      </fieldset>}
+      <label className="policy-check">
+        <input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
+        <span>I’m 21 or older and agree to the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy &amp; Refund Policy</a>, including profile and ID checks, team cancellation discretion and refund terms.</span>
+      </label>
+
       {(error || (q && !q.ok && q.error)) && (
         <div className="msg bad" role="alert">
           {error?.msg || q?.error}
         </div>
       )}
 
-      <button className="btn" type="submit" disabled={busy || !tier || !q?.ok}>
+      <button className="btn" type="submit" disabled={busy || !tier || !q?.ok || !consent || !complete}>
         <Roll>{busy ? "Please wait…" : q?.total === 0 ? "Submit application" : "Continue to payment"}</Roll>
       </button>
-      <p className="fine">{q?.total === 0 ? "No payment required." : "We’ll hold your passes for 15 minutes. Pay first, then submit your payer UPI ID and 12-digit UTR to register."}</p>
+      <p className="fine">Full refund within 24 hours if your profile is declined during initial review or seats fill before confirmation.</p>
+      <p className="fine">We’ll hold your passes for 15 minutes. After paying, enter your payer UPI ID and 12-digit UTR.</p>
     </form>
   );
 }

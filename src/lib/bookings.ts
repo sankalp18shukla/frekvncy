@@ -1,4 +1,4 @@
-import { draft, payerPattern, reported, upiId } from "./upi";
+import { advanceAvailable, balanceDeadline, dueNow, policyVersion, draft, payerPattern, reported, upiId } from "./upi";
 import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
@@ -24,6 +24,9 @@ export interface BookingInput {
   platform?: string;
   meals: string[];
   expectedTotal: number;
+  plan: "deposit" | "full";
+  expectedDue: number;
+  policy: string;
   code?: string;
 }
 
@@ -49,6 +52,10 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const event = await getEventBySlug(input.eventSlug);
   if (!event || !event.ticketing) return { ok: false, error: "Passes for this event aren't on sale." };
 
+  if (input.policy !== policyVersion) return { ok: false, error: "Please read and accept the Privacy & Refund Policy." };
+  if (input.plan !== "full" && !(input.plan === "deposit" && event.id === "ev_road" && advanceAvailable())) {
+    return { ok: false, error: "Select full payment. The advance window is closed." };
+  }
   const client = await db();
   const tx = await client.transaction("write");
   try {
@@ -68,7 +75,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
       await tx.rollback();
       return { ok: false, error: qt.couponError, field: "code" };
     }
-    if (input.expectedTotal !== qt.total) {
+    if (input.expectedTotal !== qt.total || input.expectedDue !== dueNow({total:qt.total, qty:input.qty, payment_plan:input.plan})) {
       await tx.rollback();
       return { ok: false, error: "The price changed. Check the new total and continue again." };
     }
@@ -77,13 +84,13 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
     const hold = qt.total ? new Date(Date.now() + 15 * 60000).toISOString() : null;
     await tx.execute({
       sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes, meals,
-              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?)`,
+              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at, payment_plan, policy_version, policy_accepted_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?,?,?,?)`,
       args: [
         "bk_" + randomBytes(16).toString("hex"), ref, event.id, input.tierId, input.qty, name, email, phone,
         (input.city || "").trim(), profile, qt.total ? draft : "", input.meals.join(","),
         qt.unit, qt.subtotal, qt.discount, qt.total, qt.coupon?.id ?? null, qt.coupon?.code ?? null,
-        status, hold, new Date().toISOString(),
+        status, hold, new Date().toISOString(), input.plan, policyVersion, new Date().toISOString(),
       ],
     });
     await tx.commit();
@@ -146,7 +153,8 @@ export async function markPaid(where: { id?: string; orderId?: string; hold?: st
   }
   return q1<{ id: string }>(
     `UPDATE bookings SET status = 'paid', paid_at = ?, hold_until = NULL, pass_token = ?
-     WHERE id = ? AND status = 'pending' AND hold_until > ? AND hold_until = ? AND notes <> ? RETURNING id`,
+     WHERE id = ? AND status = 'pending' AND hold_until > ? AND hold_until = ? AND notes <> ?
+       AND (COALESCE(payment_plan,'full') <> 'deposit' OR (advance_verified_at IS NOT NULL AND notes LIKE 'UPI reference%')) RETURNING id`,
     [now, "qr_" + randomBytes(20).toString("hex"), where.id!, now, where.hold ?? "", draft],
   );
 }
@@ -176,7 +184,7 @@ export async function reportPayment(ref: string, payerId: string, utr: string) {
     // Older receipts stored just the reference. Match both formats regardless of payer.
     const key = reported + utr;
     const note = key + " · Payer UPI ID " + payerId;
-    const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE (notes = ? OR notes LIKE ?) AND ref <> ? LIMIT 1", args: [key, key + " · %", ref] });
+    const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE (notes = ? OR notes LIKE ? OR advance_receipt LIKE ?) LIMIT 1", args: [key, key + " · %", key + " · %"] });
     if (other.rows.length) {
       await tx.rollback();
       return "duplicate";
@@ -185,7 +193,7 @@ export async function reportPayment(ref: string, payerId: string, utr: string) {
     await tx.execute({
       sql: `UPDATE bookings SET notes = ?, hold_until = ?, created_at = ?
         WHERE ref = ? AND status = 'pending' AND payment_method = 'manual'
-          AND hold_until > ? AND notes = ?`,
+          AND hold_until > ? AND (notes = ? OR (advance_verified_at IS NOT NULL AND notes = ''))`,
       args: [note, new Date(now.getTime() + 86400000).toISOString(), now.toISOString(), ref, now.toISOString(), draft],
     });
     await tx.commit();
@@ -194,4 +202,13 @@ export async function reportPayment(ref: string, payerId: string, utr: string) {
     await tx.rollback();
     throw error;
   }
+}
+
+export async function confirmAdvance(id: string, hold: string) {
+  const now = new Date().toISOString();
+  if (now >= balanceDeadline) return null;
+  return q1(`UPDATE bookings SET advance_verified_at = ?, advance_receipt = notes, notes = '', hold_until = ?
+    WHERE id = ? AND hold_until = ? AND hold_until > ? AND payment_plan = 'deposit' AND status = 'pending'
+    AND advance_verified_at IS NULL AND notes LIKE ? RETURNING id`,
+    [now, balanceDeadline, id, hold, now, reported + "%"]);
 }

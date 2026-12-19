@@ -123,4 +123,9 @@ export interface BookingRow {
   refunded_at: string | null;
   payment_undone_at: string | null;
   checked_in_at: string | null;
+  payment_plan: string | null;
+  advance_verified_at: string | null;
+  advance_receipt: string | null;
+  policy_accepted_at: string | null;
+  policy_version: string | null;
 }
