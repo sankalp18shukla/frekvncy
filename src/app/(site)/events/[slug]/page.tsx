@@ -1,4 +1,5 @@
-import { chat, itinerary, transport } from "@/lib/trip";
+import { advanceAvailable } from "@/lib/upi";
+import { bookingInfo, channel, chat, enquiry, itinerary } from "@/lib/trip";
 import { redirect } from "next/navigation";
 import { roadOnly, roadSlug, holdingPath, previewOnly } from "@/lib/launch";
 import { photos } from "@/lib/photos";
@@ -56,6 +57,9 @@ export default async function EventPage({ params }: Props) {
 
   const trip = event.layout === "expedition";
   const road = event.slug === "one-for-the-road";
+  const info = road && upcoming ? bookingInfo(tiers, advanceAvailable()) : null;
+  const faq = new Map((d.faq ?? []).map(({ q, a }) => [q, a]));
+  info?.answers.forEach((answer, question) => faq.set(question, answer));
   const pub: PublicTier[] = tiers
     .filter((t) => t.state !== "paused")
     .map((t) => ({ id: t.id, name: t.name, description: t.description, price: t.price, state: t.state, label: stateLabel(t), remaining: t.remaining, max: t.max_per_booking }));
@@ -320,16 +324,19 @@ export default async function EventPage({ params }: Props) {
           <div className="wrap passes">
             <div className="passes-intro">
               <h2>Get your pass</h2>
-              <p className="lede">Choose your passes, pay by UPI and submit your payer UPI ID and 12-digit UTR. We’ll send your entry QR on WhatsApp after full payment, profile and ID checks.</p>
-              {trip && (
+              <p className="lede">{info && <strong>21+ only. </strong>}Choose your passes, pay by UPI and submit your payer UPI ID and 12-digit UTR. We’ll send your entry QR on WhatsApp after full payment, profile and ID checks.</p>
+              {info ? <>
+                <p className="dim">{info.prices}</p>
+                <p>{info.advance}</p>
+              </> : trip && (
                 <p className="dim">
                   Early bird passes are {inr(tiers.find((t) => t.sort === 0)?.price ?? 6999)} until they run out. After that, passes are{" "}
                   {inr(tiers.find((t) => t.sort === 1)?.price ?? 7999)}.
                 </p>
               )}
-              {chat && <a className="btn small" href={chat} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a>}
+              {(road || chat) && <a className="btn small" href={enquiry} target="_blank" rel="noopener noreferrer">Ask us on {channel} ↗</a>}
               <p className="dim" style={{ fontSize: "0.92rem" }}>
-                Questions first? Write to <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>.
+                {chat && <>WhatsApp <a className="ul" href={chat} target="_blank" rel="noopener noreferrer">{site.whatsapp}</a> or </>}{chat ? "email" : "Email"} us at <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>.
               </p>
             </div>
             {previewOnly ? (
@@ -357,18 +364,19 @@ export default async function EventPage({ params }: Props) {
         </section>
       ) : null}
 
-      {d.faq && d.faq.length > 0 && (
+      {faq.size > 0 && (
         <section className="sec">
           <div className="wrap">
             <h2 style={{ marginBottom: 40 }}>Before you pack</h2>
             <div className="faq">
-              {d.faq.map((f) => (
-                <details key={f.q}>
-                  <summary>{f.q}</summary>
-                  <p>{road && f.q === "Is transport included?" ? transport : road && f.q === "What if I can't make it?" ? <>Contact us as soon as you can. Transfers require team approval. See our <Link href="/privacy-policy" className="ul">refund policy</Link> for cancellations.</> : road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile, ID and full payment before sending your entry pass on WhatsApp." : f.a}</p>
+              {Array.from(faq, ([question, answer]) => (
+                <details key={question}>
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
                 </details>
               ))}
             </div>
+            {info && <p><Link href="/privacy-policy" className="ul">Read the full refund and privacy policy ↗</Link></p>}
           </div>
         </section>
       )}

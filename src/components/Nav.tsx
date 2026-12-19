@@ -1,5 +1,5 @@
 "use client";
-import { chat } from "@/lib/trip";
+import { channel, enquiry } from "@/lib/trip";
 import { roadPath } from "@/lib/launch";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -40,7 +40,7 @@ export default function Nav({ cta, roadOnly }: { roadOnly: boolean; cta: { href:
               <a href={roadPath + "#the-ride"}>The ride</a>
               <a href={roadPath + "#safety"}>Safety &amp; host</a>
               <a href={roadPath + "#passes"}>Passes</a>
-              {chat && <a href={chat} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+              <a href={enquiry} target="_blank" rel="noopener noreferrer">{channel}</a>
             </> : <>
               <Link href="/events" aria-current={path.startsWith("/events") ? "page" : undefined}>Events</Link>
               <Link href="/#archive">Past nights</Link>

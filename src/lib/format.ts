@@ -33,5 +33,5 @@ export function dateTime(iso: string | null): string {
 export const site = {
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "frekvncy@gmail.com",
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/frekvncy/",
-  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || "",
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || "+91 63970 56448",
 };

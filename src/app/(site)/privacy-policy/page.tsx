@@ -30,6 +30,6 @@ export default function Policy() {
     <h2>Eligibility and security</h2>
     <p>Expeditions are for guests aged 21 or older. This site uses HTTPS and limits access to authorised organisers. External sites including Airbnb, Google Maps, Instagram and WhatsApp have their own privacy policies.</p>
     <h2>Contact and data requests</h2>
-    <p>To request access, corrections or deletion, or ask about a refund, email <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>{chat && <> or <a href={chat} className="ul" target="_blank" rel="noopener noreferrer">message us on WhatsApp</a></>}. We respond within 24 hours.</p>
+    <p>To request access, corrections or deletion, or ask about a refund, email <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>{chat && <> or <a href={chat} className="ul" target="_blank" rel="noopener noreferrer">message us on WhatsApp at {site.whatsapp}</a></>}. We respond within 24 hours.</p>
   </article>;
 }
