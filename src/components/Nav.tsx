@@ -1,6 +1,6 @@
-
 "use client";
-
+import { chat } from "@/lib/trip";
+import { roadPath } from "@/lib/launch";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,15 +36,20 @@ export default function Nav({ cta, roadOnly }: { roadOnly: boolean; cta: { href:
             {open ? "Close" : "Menu"}
           </button>
           <nav onClick={() => setOpen(false)} className={`nav-links${open ? " open" : ""}`} aria-label="Main">
-            <Link href={roadOnly ? "/under-construction" : "/events"} aria-current={!roadOnly && path.startsWith("/events") ? "page" : undefined}>
-              Events
-            </Link>
-            <Link href={roadOnly ? "/under-construction" : "/#archive"}>Past nights</Link>
-            <Link href={roadOnly ? "/under-construction" : "/#people"}>People</Link>
-            <Link href={roadOnly ? "/under-construction" : "/#work-with-us"}>Work with us</Link>
+            {roadOnly ? <>
+              <a href={roadPath + "#the-ride"}>The ride</a>
+              <a href={roadPath + "#safety"}>Safety &amp; host</a>
+              <a href={roadPath + "#passes"}>Passes</a>
+              {chat && <a href={chat} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            </> : <>
+              <Link href="/events" aria-current={path.startsWith("/events") ? "page" : undefined}>Events</Link>
+              <Link href="/#archive">Past nights</Link>
+              <Link href="/#people">People</Link>
+              <Link href="/#work-with-us">Work with us</Link>
+            </>}
           </nav>
         </div>
-        <Link className="nav-logo" href={roadOnly ? "/events/one-for-the-road" : "/"} aria-label="FREKVNCY home">
+        <Link className="nav-logo" href={roadOnly ? roadPath : "/"} aria-label="FREKVNCY home">
           <Wordmark />
         </Link>
         <div className="nav-right">

@@ -123,7 +123,7 @@ export default function RouteStory({ stops,atlas }: { stops: RideStop[]; atlas:s
     const current = back ? (f < .03 ? a : b) : (f > .97 ? b : a);
     const phase = parked ? "villa" : back ? "back" : "out";
     const stop = parked ? "Bhimtal" : current.name;
-    const note = parked ? "Two nights at the villa, above the lake." : back ? current.backNote : current.outNote;
+    const note = parked ? "New Year’s Eve at the villa, above the lake." : back ? current.backNote : current.outNote;
     const passed = stops.filter(s => s.km <= km + .5).length;
     setUi(u => u.stop === stop && u.phase === phase && u.note === note && u.passed === passed
       ? u : { stop, phase, note, passed });

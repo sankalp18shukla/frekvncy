@@ -1,3 +1,4 @@
+import { chat, itinerary, transport } from "@/lib/trip";
 import { redirect } from "next/navigation";
 import { roadOnly, roadSlug, holdingPath, previewOnly } from "@/lib/launch";
 import { photos } from "@/lib/photos";
@@ -70,6 +71,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
+      {road && chat && <a className="trip-chat" href={chat} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
       {trip && <link rel="preload" as="image" href={event.cover_image || media.busRoad} fetchPriority="high" />}
       {trip && <link rel="preload" as="image" href={pics["trip-burgundy-room"]} />}
       {road && <RoadReveals />}
@@ -118,8 +120,8 @@ export default async function EventPage({ params }: Props) {
             </div>
             <div className="trip-story-photos">
               <figure>
-                <img src={pics["trip-departure"]} alt="Friends settling into a tempo traveller before dawn" width="780" height="1170" loading="eager" />
-                <figcaption>Leaving Lucknow</figcaption>
+                <img src={pics["trip-departure"]} alt="Friends settling in for the overnight drive from Lucknow" width="780" height="1170" loading="eager" />
+                <figcaption>Leaving Lucknow · 30 Dec night</figcaption>
               </figure>
               <figure>
                 <img src={pics["trip-kumaon"]} alt="A winding road through the Kumaon hills seen from the passenger seat" width="1200" height="800" loading="eager" />
@@ -140,8 +142,16 @@ export default async function EventPage({ params }: Props) {
             <div>
             {tripLead?.[3] && <p className="lede">{tripLead[3]}</p>}
             <ul className="includes">
-              <li>Road trip <span>Lucknow to Bhimtal and back</span></li>
-              <li>Two nights <span>{d.stayName || "A villa in Bhimtal"}</span></li>
+              {road ? <>
+                <li>Force Urbania <span>Lucknow ↔ Bhimtal</span></li>
+                <li>Departure <span>30 Dec at night from Lucknow</span></li>
+                <li>Return <span>1 Jan around noon from Bhimtal</span></li>
+                <li>Villa &amp; bonfire <span>{d.stayName}</span></li>
+                <li>Meals <span>Veg or non-veg preference at checkout. Contact us for the meal plan.</span></li>
+              </> : <>
+                <li>Road trip <span>Lucknow to Bhimtal and back</span></li>
+                <li>Two nights <span>{d.stayName || "A villa in Bhimtal"}</span></li>
+              </>}
               <li>Live DJ set <span>On the road</span></li>
               <li>House party <span>New Year&apos;s Eve, at the villa</span></li>
               <li>Distance <span>About 380 km each way</span></li>
@@ -189,7 +199,7 @@ export default async function EventPage({ params }: Props) {
                     <h3>{day.title}</h3>
                     <span className="dim">{day.place}</span>
                   </div>
-                  <p>{day.body}</p>
+                  <p>{road && itinerary[index] ? itinerary[index] : day.body}</p>
                   {road && <img className="day-preview" loading="eager" fetchPriority="low" alt="" src={pics[["trip-kumaon", "trip-celebration", "nye-dawn"][index]] || media.busRoad} />}
                 </li>
               ))}
@@ -296,6 +306,15 @@ export default async function EventPage({ params }: Props) {
         </section>
       )}
 
+      {road && <section className="wrap trip-safety" id="safety">
+        <h2>Safety &amp; host</h2>
+        <div>
+          <article><h3>Meet Mugdha</h3><p>FREKVNCY founder Mugdha Roy hosts the trip. Coming solo? Meet the group on WhatsApp before we leave Lucknow.</p></article>
+          <article><h3>Before boarding</h3><p>We review each guest’s social profile before confirming their place. We have zero tolerance for harassment. Speak to the host if you feel unsafe.</p></article>
+          <article><h3>At the villa</h3><p>Chaaya Neer Villa in Nishola has warm bedding for winter. Join us by the bonfire under the pines on New Year’s Eve.</p></article>
+        </div>
+      </section>}
+
       {upcoming && event.ticketing ? (
         <section className="sec" id="passes">
           <div className="wrap passes">
@@ -308,6 +327,7 @@ export default async function EventPage({ params }: Props) {
                   {inr(tiers.find((t) => t.sort === 1)?.price ?? 7999)}.
                 </p>
               )}
+              {chat && <a className="btn small" href={chat} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a>}
               <p className="dim" style={{ fontSize: "0.92rem" }}>
                 Questions first? Write to <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>.
               </p>
@@ -345,7 +365,7 @@ export default async function EventPage({ params }: Props) {
               {d.faq.map((f) => (
                 <details key={f.q}>
                   <summary>{f.q}</summary>
-                  <p>{road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile and payment before sending your entry pass on WhatsApp." : f.a}</p>
+                  <p>{road && f.q === "Is transport included?" ? transport : road && (f.q === "How is my place confirmed?" || f.a.startsWith("After you reserve") || f.a.includes("payment QR on WhatsApp")) ? "Scan the UPI QR at checkout and submit your payer UPI ID and 12-digit UTR. We’ll check your profile and payment before sending your entry pass on WhatsApp." : f.a}</p>
                 </details>
               ))}
             </div>

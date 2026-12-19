@@ -1,4 +1,4 @@
-import { roadOnly } from "@/lib/launch";
+import { roadOnly, roadPath } from "@/lib/launch";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import SiteBackground from "@/components/SiteBackground";
@@ -24,7 +24,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               Offline nights from Lucknow. Come for the music, stay for the people.
             </p>
             <nav aria-label="Footer">
-              <Link href="/events">All events</Link>
+              {roadOnly ? <Link href={roadPath}>One for the Road</Link> : <Link href="/events">All events</Link>}
               <a href={site.instagram} target="_blank" rel="noopener noreferrer">
                 Instagram
               </a>

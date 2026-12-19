@@ -53,6 +53,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
   const tier = tiers.find((t) => t.id === tierId);
   const max = tier ? Math.min(tier.max, tier.remaining) : 1;
 
+  const preview = socialLink(form.profile, form.platform);
   const fetchQuote = useCallback(
     async (c: string) => {
       if (!tierId) return null;
@@ -213,14 +214,16 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
           <label htmlFor="ck-profile">Social username (required)</label>
           <input id="ck-profile" required maxLength={101} value={form.profile} onChange={set("profile")}
             placeholder="@username" autoCapitalize="none" spellCheck={false} />
-          {form.profile.trim() && (
+          <span className="hint">For group safety checks only. We won’t post your username publicly.</span>
+          {form.profile.trim() && (<>
             <label className="ck-platform">
               Platform
               <select value={form.platform} onChange={e => setForm({ ...form, platform: e.target.value })}>
                 {Object.keys(socialPlatforms).map(platform => <option key={platform}>{platform}</option>)}
               </select>
             </label>
-          )}
+            {preview && <a className="ul hint" target="_blank" rel="noopener noreferrer" href={preview}>Preview profile ↗</a>}
+          </>)}
         </div>
         <div className="field">
           <label htmlFor="ck-city">City (optional)</label>
