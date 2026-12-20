@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const orderId = String(b.razorpay_order_id || "");
   const paymentId = String(b.razorpay_payment_id || "");
   if (!verifyPayment(orderId, paymentId, String(b.razorpay_signature || ""))) {
-    return NextResponse.json({ ok: false, error: "We couldn't verify that payment. If money left your account, write to us with your booking reference." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "We couldn't verify that payment. If money left your account, message us on WhatsApp with your booking reference." }, { status: 400 });
   }
   await markPaid({ orderId }, paymentId);
   return NextResponse.json({ ok: true });

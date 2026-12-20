@@ -5,6 +5,7 @@ import SiteBackground from "@/components/SiteBackground";
 import SmoothScroll from "@/components/SmoothScroll";
 import Wordmark from "@/components/Wordmark";
 import { nextOnSale } from "@/lib/featured";
+import { whatsapp } from "@/lib/trip";
 import { site } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <a href={site.instagram} target="_blank" rel="noopener noreferrer">
                 Instagram
               </a>
-              <a href={`mailto:${site.email}`}>{site.email}</a>
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp · {site.whatsapp}</a>
             </nav>
           </div>
           <div className="footer-mark">

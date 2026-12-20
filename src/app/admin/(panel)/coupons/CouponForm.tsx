@@ -50,7 +50,7 @@ export default function CouponForm({ c, events, tiers }: { c?: CouponRow; events
       </div>
       <label className="f">
         Only these people can use it <small>emails or phone numbers, one per line. Leave blank for anyone.</small>
-        <textarea name="allowed_emails" defaultValue={c?.allowed_emails} style={{ minHeight: 70 }} placeholder={"friend@gmail.com\n9876543210"} />
+        <textarea name="allowed_emails" defaultValue={c?.allowed_emails} style={{ minHeight: 70 }} placeholder={"friend@example.com\n9876543210"} />
       </label>
       <div className="grid g4">
         <label className="f">

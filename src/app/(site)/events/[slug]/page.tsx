@@ -1,5 +1,5 @@
 import TripChat from "@/components/TripChat";
-import { bookingInfo, channel, chat, enquiry, itinerary } from "@/lib/trip";
+import { bookingInfo, chat, itinerary } from "@/lib/trip";
 import { redirect } from "next/navigation";
 import { roadOnly, roadSlug, holdingPath, previewOnly } from "@/lib/launch";
 import { photos } from "@/lib/photos";
@@ -151,7 +151,7 @@ export default async function EventPage({ params }: Props) {
                 <li>Departure <span>30 Dec at night from Lucknow</span></li>
                 <li>Return <span>1 Jan around noon from Bhimtal</span></li>
                 <li>Villa &amp; bonfire <span>{d.stayName}</span></li>
-                <li>Meals <span>Veg or non-veg preference at checkout. Contact us for the meal plan.</span></li>
+                <li>Meals <span>Veg or non-veg preference at checkout. Ask us on WhatsApp for the meal plan.</span></li>
               </> : <>
                 <li>Road trip <span>Lucknow to Bhimtal and back</span></li>
                 <li>Two nights <span>{d.stayName || "A villa in Bhimtal"}</span></li>
@@ -334,15 +334,15 @@ export default async function EventPage({ params }: Props) {
                   {inr(tiers.find((t) => t.sort === 1)?.price ?? 7999)}.
                 </p>
               )}
-              {(road || chat) && <a className="btn small" href={enquiry} target="_blank" rel="noopener noreferrer">Ask us on {channel} ↗</a>}
+              <a className="btn small" href={chat} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a>
               <p className="dim" style={{ fontSize: "0.92rem" }}>
-                {chat && <>WhatsApp <a className="ul" href={chat} target="_blank" rel="noopener noreferrer">{site.whatsapp}</a> or </>}{chat ? "email" : "Email"} us at <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>.
+                WhatsApp only · <a className="ul" href={chat} target="_blank" rel="noopener noreferrer">{site.whatsapp}</a>
               </p>
             </div>
             {previewOnly ? (
               <div className="closed">
                 <p>Online booking is coming soon. Contact the team for passes.</p>
-                <a className="btn" href={`mailto:${site.email}?subject=${encodeURIComponent(event.title + " passes")}`}>Email the team ↗</a>
+                <a className="btn" href={chat} target="_blank" rel="noopener noreferrer">WhatsApp the team ↗</a>
               </div>
             ) : pub.length ? <Checkout eventSlug={event.slug} tiers={pub} /> : <div className="closed">Passes will be announced soon.</div>}
           </div>

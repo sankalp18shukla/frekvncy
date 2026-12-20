@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { site } from "@/lib/format";
 import { roadPath } from "@/lib/launch";
-import { chat } from "@/lib/trip";
+import { whatsapp } from "@/lib/trip";
 
 export const metadata = { title: "Privacy & Refund Policy" };
 
@@ -26,10 +26,10 @@ export default function Policy() {
     <h2>Data retention</h2>
     <p>We delete government ID copies and raw UPI and UTR records within 14 days of the trip ending, by 15 January 2027, unless needed for an unresolved dispute or applicable tax, accounting or legal obligations.</p>
     <h2>Photos and videos</h2>
-    <p>We may take photos and short videos for community recaps and social channels. Tell the host before or during the trip, or email us afterwards, if you prefer to stay out of promotional content.</p>
+    <p>We may take photos and short videos for community recaps and social channels. Tell the host before or during the trip, or message us on WhatsApp afterwards, if you prefer to stay out of promotional content.</p>
     <h2>Eligibility and security</h2>
     <p>Expeditions are for guests aged 21 or older. This site uses HTTPS and limits access to authorised organisers. External sites including Airbnb, Google Maps, Instagram and WhatsApp have their own privacy policies.</p>
     <h2>Contact and data requests</h2>
-    <p>To request access, corrections or deletion, or ask about a refund, email <a className="ul" href={`mailto:${site.email}`}>{site.email}</a>{chat && <> or <a href={chat} className="ul" target="_blank" rel="noopener noreferrer">message us on WhatsApp at {site.whatsapp}</a></>}. We respond within 24 hours.</p>
+    <p>To request access, corrections or deletion, or ask about a refund, message us on WhatsApp at <a className="ul" href={whatsapp} target="_blank" rel="noopener noreferrer">{site.whatsapp}</a>. We respond within 24 hours.</p>
   </article>;
 }

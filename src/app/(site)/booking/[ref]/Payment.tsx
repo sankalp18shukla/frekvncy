@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { redirect } from "next/navigation";
-import { dateTime, inr, site } from "@/lib/format";
+import { whatsapp } from "@/lib/trip";
+import { dateTime, inr } from "@/lib/format";
 import { reportPayment } from "@/lib/bookings";
 import { dueNow, draft, payee, payerPattern, paymentUri, upiId } from "@/lib/upi";
 import type { BookingRow } from "@/lib/types";
@@ -25,7 +26,7 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
   const expired = !b.hold_until || Date.parse(b.hold_until) <= Date.now();
   const uri = paymentUri(dueNow(b), reference);
   const qr = !expired && !reviewing ? await QRCode.toDataURL(uri, { width: 560, margin: 4 }) : null;
-  const help = <p>Already paid? Don’t pay again. Email <a className="ul" href={`mailto:${site.email}?subject=${reference}`}>{site.email}</a> with your booking reference and receipt.</p>;
+  const help = <p>Already paid? Don’t pay again. <a className="ul" href={whatsapp} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a> with your booking reference and receipt.</p>;
   return <section className="sec upi-page">
     <article className="ticket">
       <div className="ticket-top">

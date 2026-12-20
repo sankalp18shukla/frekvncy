@@ -10,7 +10,8 @@ import ParallaxImg from "@/components/ParallaxImg";
 import Roll from "@/components/Roll";
 import { eventImage, media } from "@/content/media";
 import { isUpcoming, listEvents, tierViews } from "@/lib/events";
-import { dateRange, inr, site } from "@/lib/format";
+import { whatsapp } from "@/lib/trip";
+import { dateRange, inr } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -173,11 +174,8 @@ export default async function Home() {
             <h2>Make the next one with us</h2>
             <p className="lede">Brands, venues, DJs and anyone with an idea for a night. Tell us what you have in mind.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <a className="btn" href={`mailto:${site.email}?subject=${encodeURIComponent("Working with FREKVNCY")}`}>
-                <Roll>Email the team</Roll>
-              </a>
-              <a className="btn line" href={site.instagram} target="_blank" rel="noopener noreferrer">
-                <Roll>DM on Instagram</Roll>
+              <a className="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">
+                <Roll>Message us on WhatsApp</Roll>
               </a>
             </div>
           </div>

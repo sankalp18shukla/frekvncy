@@ -97,7 +97,7 @@ export default function Checkout({ eventSlug, tiers }: { eventSlug: string; tier
       <div className="closed">
         <p>
           <b style={{ color: "var(--chalk)" }}>Passes aren&apos;t on sale right now.</b> Every pass is either sold or held for someone paying. Held passes come back
-          if payment doesn&apos;t arrive, so check again later or write to us to join the waitlist.
+          if payment doesn&apos;t arrive, so check again later or message us on WhatsApp to join the waitlist.
         </p>
       </div>
     );
