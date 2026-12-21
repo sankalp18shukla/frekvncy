@@ -39,18 +39,6 @@ const questions = [
   ["Can I cancel?", "Once confirmed, voluntary cancellations aren’t covered by the refund policy. Last-minute cancellations don’t qualify for a full refund and may carry a charge of up to 50% at the host’s discretion."],
 ];
 
-function Record() {
-  return <div className={s.disc} aria-hidden="true">
-    <svg viewBox="0 0 300 300">
-      <defs><path id="label" d="M150 150m-55 0a55 55 0 1 1 110 0a55 55 0 1 1-110 0"/></defs>
-      <circle cx="150" cy="150" r="72" fill="#c31a0e" stroke="currentColor" strokeWidth="2"/>
-      <text><textPath href="#label" textLength="344">FREKVNCY ✦ CHRISTMAS NIGHT ✦ </textPath></text>
-      <path fill="currentColor" d="M150 111l6 30 21-17-17 21 29 5-29 5 17 21-21-17-6 30-6-30-21 17 17-21-29-5 29-5-17-21 21 17Z"/>
-      <circle cx="150" cy="150" r="5" fill="#320805"/>
-    </svg>
-  </div>;
-}
-
 export default async function Christmas() {
   const event = await getEventBySlug(sleighSlug);
   if (!event) notFound();
@@ -85,19 +73,12 @@ export default async function Christmas() {
     <div className={s.tape} aria-hidden="true">{[0,1].map(n=><div key={n}>{["Secret Santa","Open mic","DJ Mugdha","BYOB","Music & games","After dark party"].map(item=><span key={item}>{item}</span>)}</div>)}</div>
     <section id="lineup" className={s.lineup}>
       <div><div className={s.kicker}>25.12.26 &nbsp; / &nbsp; 7 PM onwards</div>
-        <h2>The lineup</h2><Record/>
+        <h2>The lineup</h2><div className={s.cassette} aria-hidden="true" />
       </div>
       <ol>{tracks.map(([title,copy],i)=><li key={title}><span>0{i+1}</span><div><h3>{title}</h3><p>{copy}</p></div></li>)}</ol>
     </section>
     <section id="santa" className={s.santa}>
-      <div className={s.gift} aria-hidden="true">
-        <svg viewBox="0 0 320 290" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round">
-          <path d="M47 129h226v133H47zM34 94h252v35H34zM132 94h56v168h-56z" fill="var(--paper)"/>
-          <path d="M145 94C39 98 36 18 82 23Q120 23 160 94Q193 21 236 23C282 28 262 94 177 94M72 69Q74 29 143 92M244 69Q238 34 175 92"/>
-          <path d="M146 94v168M174 94v168M160 94v168M62 247h57m83 0h56M62 144v84m196-84v84" strokeWidth="2"/>
-          {[ [94,190],[226,190],[20,42],[296,64] ].map(([x,y])=><path key={x} transform={`translate(${x} ${y})`} fill="currentColor" stroke="none" d="M0-28L4-5 22 0 4 5 0 28-4 5-22 0-4-5Z"/>)}
-        </svg>
-      </div>
+      <div className={s.gift} aria-hidden="true" />
       <div><div className={s.kicker}>Optional gift exchange</div><h2>Secret Santa</h2>
         <p>Pick “Yes” on the form. Wrap one portable gift and leave your name off the tag. A little clue is fair game.</p>
         <p>Drop it at check-in. When it’s time, draw a mystery gift, unwrap it with everyone and guess your Santa.</p>
@@ -105,11 +86,14 @@ export default async function Christmas() {
       </div>
     </section>
     <section className={s.info} id="info">
-      <div><h2>Before you go</h2><a href={whatsapp} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a></div>
+      <div><h2>Before you go</h2><a href={whatsapp} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a>
+        <div className={s.mic} aria-hidden="true" />
+      </div>
       <div>{questions.map(([q,a])=><details key={q} id={q === "What if my registration isn’t approved?" ? "terms" : undefined} open={q === "Can I cancel?" || q === "What if my registration isn’t approved?"}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
     <section className={s.ticket} id="passes">
       <div><div className={s.kicker}>Fri 25 Dec &nbsp; ✦ &nbsp; 7 PM</div>
+        <div className={s.bells} aria-hidden="true" />
         <h2>Get your pass</h2>
         <strong>{inr(price)}</strong>
         <p>One guest per registration. Food and refreshments included.</p>
