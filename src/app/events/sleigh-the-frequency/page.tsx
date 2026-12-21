@@ -93,7 +93,7 @@ export default async function Christmas() {
       <div><h2>Before you go</h2><a href={whatsapp} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a>
         <div className={s.mic} aria-hidden="true" />
       </div>
-      <div>{questions.map(([q,a])=><details key={q} id={q === "What if my registration isn’t approved?" ? "terms" : undefined} open={q === "Can I cancel?" || q === "What if my registration isn’t approved?"}><summary>{q}</summary><p>{a}</p></details>)}</div>
+      <div>{questions.map(([q,a])=><details key={q} id={q === "What if my registration isn’t approved?" ? "terms" : q === "Can I cancel?" ? "cancellation" : undefined}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
     <section className={s.ticket} id="passes">
       <div><div className={s.kicker}>Fri 25 Dec &nbsp; ✦ &nbsp; 7 PM</div>

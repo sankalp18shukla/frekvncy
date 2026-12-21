@@ -136,7 +136,9 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
       <dt>Total payable</dt><dd>{inr(total)}</dd>
     </dl>
     <label className={s.accept}><input type="checkbox" name="consent" value="yes" required/>
-      <span>I agree to profile review and the <a href="#terms">refund and cancellation terms</a>. The team will use these details to verify payment and coordinate entry.</span>
+      <span>I agree to profile review and the <a href="#terms" onClick={() => {
+        document.querySelectorAll<HTMLDetailsElement>("#terms, #cancellation").forEach(item => { item.open = true; });
+      }}>refund and cancellation terms</a>. The team will use these details to verify payment and coordinate entry.</span>
     </label>
     {error && <p role="alert">{error}</p>}
     <button className={s.register} type="submit" disabled={busy || checking}>{busy?"Please wait…":total?"Continue to payment →":"Submit for review →"}</button>
