@@ -76,7 +76,10 @@
   background:url("/media/sleigh/prints.webp") no-repeat;
   background-size:200% 200%;
 }
-.cassette{width:73%;background-position:100% 0;animation:floatTape 8s ease-in-out infinite}
+.music{position:relative;width:92%;margin-top:6%;padding-bottom:4%}
+.disc{width:81%;height:auto;animation:spinDisc 18s linear infinite;filter:drop-shadow(0 8px 12px #6a050638)}
+.cassette{position:absolute;width:43%;right:0;bottom:0;background-position:100% 0;animation:floatTape 8s ease-in-out infinite;filter:drop-shadow(0 6px 8px #48010350)}
+@keyframes spinDisc{to{transform:rotate(1turn)}}
 .gift{width:72%;margin:auto;transform:rotate(-7deg);background-position:0 0}
 .mic{width:54%;margin:9% 0 0 6%;background-position:0 100%;transform:rotate(11deg)}
 .bells{width:min(44%,185px);margin:1.5em 0;background-position:100% 100%;transform-origin:50% 12%;animation:ring 7s ease-in-out infinite}
@@ -143,7 +146,9 @@
   .lineup>div{position:relative}
   .lineup h2{font-size:14vw;margin-bottom:0}
   .kicker{font-size:10px;letter-spacing:.12em}
-  .cassette{position:absolute;width:28%;right:0;bottom:-4%;margin:0}
+  .music{position:absolute;width:30%;right:0;bottom:-6%;margin:0;padding:0}
+  .disc{width:94%}
+  .cassette{width:54%;right:-5%;bottom:-6%}
   .info>div:first-child{position:relative;padding-right:23%}
   .info h2{font-size:min(10.8vw,64px)}
   .mic{position:absolute;right:-4%;top:50%;width:min(25%,122px);margin:0;translate:0 -50%}

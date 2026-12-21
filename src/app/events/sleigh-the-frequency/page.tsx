@@ -73,7 +73,11 @@ export default async function Christmas() {
     <div className={s.tape} aria-hidden="true">{[0,1].map(n=><div key={n}>{["Secret Santa","Open mic","DJ Mugdha","BYOB","Music & games","After dark party"].map(item=><span key={item}>{item}</span>)}</div>)}</div>
     <section id="lineup" className={s.lineup}>
       <div><div className={s.kicker}>25.12.26 &nbsp; / &nbsp; 7 PM onwards</div>
-        <h2>The lineup</h2><div className={s.cassette} aria-hidden="true" />
+        <h2>The lineup</h2>
+        <div className={s.music} aria-hidden="true">
+          <img className={s.disc} src="/media/sleigh/disc.webp" width="850" height="850" alt="" />
+          <div className={s.cassette} />
+        </div>
       </div>
       <ol>{tracks.map(([title,copy],i)=><li key={title}><span>0{i+1}</span><div><h3>{title}</h3><p>{copy}</p></div></li>)}</ol>
     </section>
