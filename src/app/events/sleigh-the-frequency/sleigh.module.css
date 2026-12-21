@@ -1,5 +1,6 @@
 @font-face{font-family:Sleigh;src:url(/media/sleigh/anton.woff2) format("woff2");font-display:swap}
 .page {
+  --nav-height:clamp(76px,min(7vw,12svh),106px);
   --red:#bc140b; --paper:#ffebd4; --display:Sleigh,Impact,sans-serif;
   background:radial-gradient(ellipse at 60% 6%,#d51e10,transparent 30%),linear-gradient(165deg,#b71007,#ce1b0c 45%,#960a06);
   isolation:isolate;overflow:clip;color:var(--paper);font-size:clamp(16px,1.2vw,20px)
@@ -10,7 +11,7 @@
 .nav,.footer,.lineup,.santa,.info,.ticket,.hero{width:min(90%,1500px);margin:auto}
 .nav,.footer,.nav nav,.register,.buy,.eyebrow,.tape,.tape div,.ticket,.hero{display:flex;align-items:center}
 .nav,.footer{justify-content:space-between;font-size:.89em;font-weight:600}
-.nav{height:clamp(76px,7vw,106px);border-bottom:1px solid #ffdfbb66;position:relative;z-index:2}
+.nav{height:var(--nav-height);border-bottom:1px solid #ffdfbb66;position:relative;z-index:2}
 .brand{display:block;width:clamp(140px,13vw,208px)}
 .brand svg{display:block;width:100%}
 .nav nav{gap:3vw}
@@ -18,7 +19,7 @@
 .register span{font-size:1.35em;line-height:.7}
 .register:hover{transform:translateY(-3px);background:#fff2d7}
 .nav nav a:hover,.footer a:hover{text-decoration:underline;text-underline-offset:.35em}
-.hero{position:relative;justify-content:flex-end;min-height:min(50vw,830px);padding:3.6% 0 4%;container-type:inline-size;isolation:isolate}
+.hero{position:relative;justify-content:flex-end;container-type:inline-size;isolation:isolate}
 .dj{
   position:absolute;bottom:-1.2%;left:-10%;width:66%;aspect-ratio:695/512;
   background:url(/media/sleigh/poster.webp) left bottom / 294.68% 100% no-repeat;
@@ -124,18 +125,42 @@
 @supports(animation-timeline:view()){
   .lineup li,.gift,.info details,.ticket{animation:arrive linear backwards;animation-timeline:view();animation-range:entry 0% entry 80%}
 }
+/* Size the poster against the visible space below the header, including browser chrome. */
+@media(min-width:761px){
+  .hero{
+    --available:calc(100svh - var(--nav-height));
+    width:min(90%,1500px,max(680px,var(--available) * 1.8));
+    min-height:min(50vw,830px,var(--available));
+    padding:min(3.6vw,4svh) 0 min(4vw,5svh);
+  }
+  .buy{font-size:clamp(14px,1.33cqw,20px)}
+  @container (max-width:970px){
+    .buy{padding-left:12%;gap:1em}
+    .buy small{max-width:16ch}
+    .buy .register{padding:1em 1.2em;gap:.8em}
+  }
+}
 @media(max-width:950px){
   .buy{gap:1em;font-size:14px}
   .bill time{font-size:3cqw}
   .register{gap:.8em;padding:1em 1.2em}
 }
-@media(min-width:761px) and (max-width:1150px){
-  .buy{padding-left:13%}
-  .buy small{max-width:16ch}
+@media(max-height:500px) and (orientation:landscape){
+  .page{--nav-height:60px}
+  .hero .bill h1{margin:1svh auto}
+  .hero .sleigh{font-size:min(10vw,17svh)}
+  .hero .frequency{font-size:min(11vw,19svh)}
+  .hero .bill time{margin:2svh 0;font-size:min(4vw,5svh)}
+}
+@media(max-height:350px) and (orientation:landscape){
+  .page{--nav-height:54px}
+  .page .hero{padding-top:2svh}
+  .hero .bill h1{margin:0 auto}
+  .hero .bill time{margin:1svh 0}
 }
 @media(max-width:760px){
   .nav nav{display:none}
-  .hero{flex-direction:column;padding:34px 0 0}
+  .hero{flex-direction:column;padding:min(34px,4svh) 0 0}
   .bill{width:100%;max-width:490px;margin:auto}
   .bill time{font-size:clamp(23px,6.5cqw,33px);margin:4% 0 5%}
   .eyebrow{gap:1em;font-size:11px}
