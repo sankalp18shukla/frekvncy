@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
-import { endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
+import { endSession, requireAdmin } from "@/lib/auth";
 import { confirmAdvance, approveProfile, makeRef, markPaid, reversePayment } from "@/lib/bookings";
 import { ensurePhotos, slots, validPhoto } from "@/lib/photos";
 import { db, newId, q1, run } from "@/lib/db";
@@ -27,13 +27,6 @@ function back(path: string, msg?: string, bad = false): never {
 }
 
 /* ---------------- Auth ---------------- */
-export async function login(_: unknown, f: FormData) {
-  if (!process.env.ADMIN_PASSWORD) return { error: "ADMIN_PASSWORD isn't set on the server yet." };
-  if (!passwordMatches(str(f, "password"))) return { error: "That password isn't right." };
-  await startSession();
-  redirect("/admin");
-}
-
 export async function logout() {
   await endSession();
   redirect("/admin/login");

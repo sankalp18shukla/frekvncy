@@ -60,7 +60,7 @@
 .adm .photo-editor .row {gap:6px;flex-wrap:wrap}
 .adm .photo-editor details input {margin-block:8px}
 
-.adm,.adm-login {
+.adm {
   --bg:#f7f6f4; --card:#fff; --ink:#2b2026; --soft:#746971; --line:#eae5e5; --accent:#831d3a;
   --ok:#20684d; --warn:#95560d; --bad:#af353b;
   color:var(--ink); background:var(--bg); font:14px/1.55 var(--sans);
@@ -99,7 +99,7 @@
 .team b,.metric i { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; background:#f7e9ec; color:var(--accent) }
 .team b { border-radius:50% }
 .adm-content { padding-block:32px 72px; max-width:1540px; margin:auto }
-.adm h1,.adm h2,.adm h3,.adm-login h1 { font-family:var(--sans); font-weight:680; line-height:1.22; text-transform:none; letter-spacing:-.035em; margin:0 0 12px }
+.adm h1,.adm h2,.adm h3 { font-family:var(--sans); font-weight:680; line-height:1.22; text-transform:none; letter-spacing:-.035em; margin:0 0 12px }
 .adm h1 { font-size:clamp(27px,2.3vw,38px) }
 .adm h2,.adm h3 { font-size:18px; letter-spacing:-.025em }
 .adm .sub,.adm .card>p { margin:0 0 22px; color:var(--soft); max-width:80ch }
@@ -196,16 +196,6 @@
   .adm option:checked { background:#faedf1; color:#861938; font-weight:650 }
   .adm option:hover,.adm option:focus { background:#f5f2f3; outline:none }
 }
-.adm-login { grid-template-columns:1.15fr 1fr; background:#fffaf6 }
-.login-art { background:linear-gradient(135deg,#250512bb,#44082526),url("/media/trip-kumaon.webp") center/cover; padding:48px }
-.login-art img { width:174px }
-.adm-login form { margin:auto; width:min(380px,85%); display:grid; gap:14px }
-.adm-login .rail-label { color:var(--accent) }
-.adm-login h1 { font:600 52px/1.06 var(--serif); margin-bottom:18px }
-.adm-login input,.adm-login button { padding:14px; border:1px solid #ded6d8; border-radius:12px }
-.adm-login input:focus { outline-color:var(--accent) }
-.adm-login button { border:none; background:var(--accent); color:white; cursor:pointer; font-weight:650 }
-.adm-login .err { color:var(--bad) }
 @media(max-width:1150px) {
   .adm { grid-template-columns:211px minmax(0,1fr) }
   .adm-side { padding-inline:10px }
@@ -227,9 +217,6 @@
   .adm .adm-content { padding-top:24px }
 }
 @media(max-width:740px) {
-  .adm-login { display:flex; flex-direction:column }
-  .login-art { padding:24px; height:28svh }
-  .adm-login form { padding:32px 0 64px }
   .adm .g2,.adm .g3,.adm .g4,.overview-row { grid-template-columns:minmax(0,1fr) }
   .adm .grid:has(>.card),.overview-row { gap:0 }
   .adm .grid > [style*="span 2"] { grid-column:1/-1!important }
