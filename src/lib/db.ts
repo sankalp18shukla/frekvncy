@@ -233,7 +233,7 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
       await client.batch(SCHEMA, "write");
       const pg = /^postgres(ql)?:/.test(url);
       const columns = pg ? [] : (await client.execute("PRAGMA table_info(bookings)")).rows;
-      for (const column of ["payment_plan", "policy_accepted_at", "policy_version", "advance_verified_at", "advance_receipt", "meals", "pass_token", "refunded_at", "payment_undone_at", "checked_in_at"]) {
+      for (const column of ["guest_age","guest_gender","secret_santa","after_dark","refund_upi","payment_plan", "policy_accepted_at", "policy_version", "advance_verified_at", "advance_receipt", "meals", "pass_token", "refunded_at", "payment_undone_at", "checked_in_at"]) {
         if (!columns.some(c => c.name === column)) {
           await client.execute(`ALTER TABLE bookings ADD COLUMN ${pg ? "IF NOT EXISTS " : ""}${column} TEXT`);
         }
@@ -241,6 +241,14 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
       await client.execute("CREATE UNIQUE INDEX IF NOT EXISTS booking_pass_token ON bookings(pass_token)");
     }
     await seed(client);
+    if (!client.migrated) await client.batch([
+      `INSERT INTO events (id,slug,title,kind,starts_on,time_label,city,venue,summary,cover_image,published,ticketing)
+VALUES ('ev_sleigh','sleigh-the-frequency','Sleigh the Frequency','Christmas party','2026-12-25','7 PM onwards','','Shared on WhatsApp after confirmation','Secret Santa, an open mic and a DJ set by Mugdha.','/media/sleigh/poster.webp',1,1)
+ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO tiers (id,event_id,name,description,price,quantity,max_per_booking,sale_ends)
+VALUES ('tier_sleigh','ev_sleigh','Christmas pass','Food and refreshments included',1699,2147483647,1,'2026-12-25T18:30:00.000Z')
+ON CONFLICT (id) DO NOTHING`,
+    ], "write");
   })();
   return { url, client, ready };
 }

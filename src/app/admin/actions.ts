@@ -117,7 +117,7 @@ export async function saveTier(f: FormData) {
   const path = `/admin/events/${eventId}`;
   const name = str(f, "name");
   const price = int(f, "price", -1);
-  const quantity = int(f, "quantity", -1);
+  const quantity = id === "tier_sleigh" && !str(f,"quantity") ? 2147483647 : int(f, "quantity", -1);
   if (!name || price < 0 || quantity < 0) back(path, "A pass needs a name, a price and a quantity.", true);
   const vals = [
     name, str(f, "description"), price, quantity, int(f, "sort"), istToIso(str(f, "sale_starts")), istToIso(str(f, "sale_ends")),

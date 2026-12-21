@@ -118,15 +118,17 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                 <div className="tiny">{b.phone} {b.city && " · " + b.city}</div>
               </div>
               <div><b>{b.tier_name} × {b.qty}</b><div className="tiny">{b.event_title}</div>
-                <div className="tiny">{mealLabel(b.meals)}</div></div>
+                <div className="tiny">{b.guest_age ? b.guest_gender + " · Age " + b.guest_age : mealLabel(b.meals)}</div></div>
               <div><b>{inr(b.total)}</b><div className="tiny">{b.coupon_code} {b.discount > 0 && "−" + inr(b.discount)}</div>
                 {st === "pending" && <div className="tiny">Hold ends {dateTime(b.hold_until)}</div>}</div>
             </div>
+            {b.secret_santa && <p><b>Secret Santa</b> · {b.secret_santa} &nbsp; <b>After dark &amp; stay</b> · {b.after_dark}</p>}
+            {b.refund_upi && <p>Refund UPI ID · <b>{b.refund_upi}</b></p>}
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.payment_plan === "deposit" && <p className="tiny">{inr(2000 * b.qty)} advance {b.advance_verified_at ? "verified" : "to check"} · {inr(b.total - 2000 * b.qty)} balance {st === "paid" ? "paid" : "due 26–27 Dec"}</p>}
             {b.advance_receipt && <p className="tiny">Advance · {b.advance_receipt}</p>}
             {b.notes && <p className="tiny">{b.notes}</p>}
-            {st === "pending" && <p className="payment-note">Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming.</p>}
+            {st === "pending" && <p className="payment-note">{b.refund_upi ? "Check Instagram and the WhatsApp screenshot. Match the amount and UTR against your bank records before confirming." : "Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming."}</p>}
             {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
             {b.payment_undone_at && <p className="tiny">Last approval undone {dateTime(b.payment_undone_at)} IST</p>}
             {b.checked_in_at && <p className="tiny">Checked in {dateTime(b.checked_in_at)} IST</p>}
@@ -139,7 +141,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                   {st === "paid" ? "Share pass on WhatsApp ↗" : balanceDue ? "Send balance link ↗" : reviewing ? "Request receipt on WhatsApp ↗" : "Contact guest ↗"}
                 </a>}
               {advance && reviewing && action("advance", "Confirm advance", "light", "Verify the profile and receipt of " + inr(dueNow(b)) + ". This reserves the seat without issuing a pass.")}
-              {st === "pending" && !advance && !balanceDue && action("paid", "Confirm payment & issue QR", "light", "Confirm the profile and government ID are approved and the full payment has arrived for this booking. This issues the entry pass.")}
+              {st === "pending" && !advance && !balanceDue && action("paid", "Confirm payment & issue QR", "light", b.event_id === "ev_sleigh" ? "Confirm the profile, payment screenshot and UTR against the payment received. This issues the entry pass." : "Confirm the profile and government ID are approved and the full payment has arrived for this booking. This issues the entry pass.")}
               {(st === "pending" || st === "expired") && action("extend", "Renew 24h hold", "light")}
               {st === "paid" && b.total > 0 ? <>
                 {!b.checked_in_at && (b.payment_method === "manual" || b.payment_method === "offline") &&

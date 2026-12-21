@@ -1343,3 +1343,9 @@ body:has(.nav-links.open) .trip-chat {
 .checkout .fine { margin:0 }
 .checkout .fine + .fine { margin-top:-10px }
 .checkout .policy-check { margin-top:4px }
+
+/* Keep the Christmas checkout separate from the expedition navigation. */
+body:has(.upi-page[data-sleigh]) .nav { display:none }
+.upi-page[data-sleigh] { min-height:100svh; background:radial-gradient(ellipse at 30% 20%,#d62010,#850b06);padding-top:36px }
+.upi-page[data-sleigh] > a {display:block;width:fit-content;margin:0 auto 28px}
+.upi-page[data-sleigh] .ticket-top {background:#99120c;color:#ffe0bc}

@@ -1,4 +1,5 @@
 import { balanceDeadline, policyVersion, draft, payerPattern, reported, upiId } from "./upi";
+import { sleighSlug } from "./launch";
 import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
 import { getEventBySlug } from "./events";
@@ -23,6 +24,10 @@ export interface BookingInput {
   instagram: string;
   platform?: string;
   meals: string[];
+  age?: string;
+  gender?: string;
+  santa?: string;
+  stay?: string;
   expectedTotal: number;
   plan: "deposit" | "full";
   expectedDue: number;
@@ -44,7 +49,19 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   if (!whatsappNumber(phone)) return { ok: false, error: "Enter a valid WhatsApp number.", field: "phone" };
   const profile = socialLink(input.instagram, input.platform);
   if (!profile) return { ok: false, error: "Enter your social username without a profile URL.", field: "profile" };
-  if (!Array.isArray(input.meals) || input.meals.length !== input.qty ||
+  const sleigh = input.eventSlug === sleighSlug;
+  if (sleigh) {
+    if (input.qty !== 1 || input.expectedTotal <= 0 || input.tierId !== "tier_sleigh" || input.code || input.platform !== "Instagram" ||
+        !/^@?[a-zA-Z0-9_][a-zA-Z0-9_.]{0,29}$/.test(input.instagram.trim()) ||
+        !/^[1-9][0-9]?$|^1[01][0-9]$|^120$/.test(input.age ?? "") ||
+        !["Male","Female","Other"].includes(input.gender ?? "") ||
+        ![input.santa,input.stay].every(answer => answer === "Yes" || answer === "No") ||
+        name.length > 100 || email.length > 254 || phone.length > 24) {
+      return { ok:false, error:"Check your Instagram username, age and party choices." };
+    }
+    input.meals = [];
+    input.city = "";
+  } else if (!Array.isArray(input.meals) || input.meals.length !== input.qty ||
       input.meals.some(m => m !== "veg" && m !== "nonveg")) {
     return { ok: false, error: "Choose veg or non-veg for each guest.", field: "meals" };
   }
@@ -52,6 +69,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const event = await getEventBySlug(input.eventSlug);
   if (!event || !event.ticketing) return { ok: false, error: "Passes for this event aren't on sale." };
 
+  if ((event.id === "ev_sleigh") !== sleigh) return {ok:false,error:"Event unavailable."};
   if (input.policy !== policyVersion) return { ok: false, error: "Please refresh the page and accept the updated Privacy & Refund Policy." };
   if (input.plan !== "full") {
     return { ok: false, error: "Full payment is required. Refresh the page to continue." };
@@ -60,7 +78,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const tx = await client.transaction("write");
   try {
     // A checkout holds capacity but is not a submitted registration.
-    await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', coupon_id=NULL, coupon_code=NULL
+    await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', guest_age=NULL, guest_gender=NULL, secret_santa=NULL, after_dark=NULL, coupon_id=NULL, coupon_code=NULL
       WHERE notes = ? AND status = 'pending' AND hold_until <= ? AND email <> ''`,
       args: [draft, new Date().toISOString()] });
     const qt = await quote(
@@ -84,13 +102,15 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
     const hold = qt.total ? new Date(Date.now() + 15 * 60000).toISOString() : null;
     await tx.execute({
       sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes, meals,
-              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at, payment_plan, policy_version, policy_accepted_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?,?,?,?)`,
+              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at, payment_plan, policy_version, policy_accepted_at, guest_age, guest_gender, secret_santa, after_dark)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?,?,?,?,?,?,?,?)`,
       args: [
         "bk_" + randomBytes(16).toString("hex"), ref, event.id, input.tierId, input.qty, name, email, phone,
         (input.city || "").trim(), profile, qt.total ? draft : "", input.meals.join(","),
         qt.unit, qt.subtotal, qt.discount, qt.total, qt.coupon?.id ?? null, qt.coupon?.code ?? null,
-        status, hold, new Date().toISOString(), input.plan, policyVersion, new Date().toISOString(),
+        status, hold, new Date().toISOString(), input.plan, sleigh ? "sleigh-2026-12-21" : policyVersion, new Date().toISOString(),
+        sleigh ? input.age! : null, sleigh ? input.gender! : null,
+        sleigh ? input.santa! : null, sleigh ? input.stay! : null,
       ],
     });
     await tx.commit();
@@ -174,7 +194,7 @@ export async function reversePayment(id: string, token: string, operation: "undo
 }
 
 // A UTR is a guest claim. Only admin confirmation issues the entry pass.
-export async function reportPayment(ref: string, payerId: string, utr: string) {
+export async function reportPayment(ref: string, payerId: string, utr: string, screenshotSent = false) {
   if (payerId.length > 100 || !new RegExp(`^${payerPattern}$`).test(payerId) || payerId.toLowerCase() === upiId) {
     return "payer";
   }
@@ -183,7 +203,13 @@ export async function reportPayment(ref: string, payerId: string, utr: string) {
   try {
     // Older receipts stored just the reference. Match both formats regardless of payer.
     const key = reported + utr;
-    const note = key + " · Payer UPI ID " + payerId;
+    const record = (await tx.execute({sql:"SELECT event_id FROM bookings WHERE ref = ?",args:[ref]})).rows[0];
+    const sleigh = record?.event_id === "ev_sleigh";
+    if (sleigh && !screenshotSent) {
+      await tx.rollback();
+      return "screenshot";
+    }
+    const note = key + (sleigh ? " · Screenshot marked sent on WhatsApp" : " · Payer UPI ID " + payerId);
     const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE (notes = ? OR notes LIKE ? OR advance_receipt LIKE ?) LIMIT 1", args: [key, key + " · %", key + " · %"] });
     if (other.rows.length) {
       await tx.rollback();
@@ -191,10 +217,10 @@ export async function reportPayment(ref: string, payerId: string, utr: string) {
     }
     const now = new Date();
     await tx.execute({
-      sql: `UPDATE bookings SET notes = ?, hold_until = ?, created_at = ?
+      sql: `UPDATE bookings SET notes = ?, refund_upi = ?, hold_until = ?, created_at = ?
         WHERE ref = ? AND status = 'pending' AND payment_method = 'manual'
           AND hold_until > ? AND (notes = ? OR (advance_verified_at IS NOT NULL AND notes = ''))`,
-      args: [note, new Date(now.getTime() + 86400000).toISOString(), now.toISOString(), ref, now.toISOString(), draft],
+      args: [note, sleigh ? payerId : null, new Date(now.getTime() + 86400000).toISOString(), now.toISOString(), ref, now.toISOString(), draft],
     });
     await tx.commit();
     return null;

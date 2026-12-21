@@ -24,7 +24,7 @@ function TierForm({ eventId, t, nextSort }: { eventId: string; t?: TierView; nex
         </label>
         <label className="f">
           Passes available <small>total, including sold</small>
-          <input name="quantity" type="number" min={0} defaultValue={t?.quantity} required />
+          <input name="quantity" type="number" min={0} defaultValue={t?.quantity === 2147483647 ? "" : t?.quantity} placeholder={t?.id === "tier_sleigh" ? "Uncapped" : undefined} required={t?.id !== "tier_sleigh"} />
         </label>
         <label className="f">
           Max per booking
@@ -102,7 +102,7 @@ export default async function EditEvent({ params, searchParams }: { params: Prom
               </b>
               <span className="tiny">
                 <span className={`pill ${t.state === "on_sale" ? "on" : t.state === "sold_out" ? "off" : ""}`}>{t.state.replace("_", " ")}</span>{" "}
-                {t.sold} paid, {t.held} held, <b>{t.remaining} left</b> of {t.quantity}
+                {t.sold} paid, {t.held} held, {t.quantity === 2147483647 ? "uncapped" : <><b>{t.remaining} left</b> of {t.quantity}</>}
               </span>
             </div>
             <TierForm eventId={e.id} t={t} nextSort={t.sort} />

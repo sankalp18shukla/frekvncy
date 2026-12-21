@@ -29,7 +29,7 @@ export default async function Overview() {
   const metrics = [
     ["guests", "To review", review.length, "review"],
     ["clock", "Pending verification", pending.length, "pending"],
-    ["ticket", "Confirmed passes", passes + " / " + capacity, "paid"],
+    ["ticket", "Confirmed passes", capacity >= 2147483647 ? passes : passes + " / " + capacity, "paid"],
     ["cash", "Fully paid", inr(revenue), "paid"],
   ] as const;
 
@@ -60,23 +60,29 @@ export default async function Overview() {
             <div className="head"><h2>Pass availability</h2><Link className="tiny" href={`/admin/events/${focus.id}`}>Manage passes ↗</Link></div>
             {tiers.map(t => <div className="tier-line" key={t.id}>
               <div className="head"><b>{t.name} <span className="tiny">{inr(t.price)}</span></b>
-                <span className="tiny">{t.remaining} of {t.quantity} left · {t.state.replaceAll("_"," ")}</span>
+                <span className="tiny">{t.quantity === 2147483647 ? "Uncapped" : t.remaining + " of " + t.quantity + " left"} · {t.state.replaceAll("_"," ")}</span>
               </div>
               <div className="bar"><i className="s" style={{ width: 100*t.sold/Math.max(t.quantity,1)+"%" }} />
                 <i className="h" style={{ width: 100*t.held/Math.max(t.quantity,1)+"%" }} /></div>
               <div className="legend"><span><i style={{background:"var(--accent)"}} />{t.sold} paid</span><span><i style={{background:"#e8a87c"}} />{t.held} held</span></div>
             </div>)}
-            <div className="due">Verified advances on hold <b>{inr(advances)}</b></div>
+            {focus.id !== "ev_sleigh" && <div className="due">Verified advances on hold <b>{inr(advances)}</b></div>}
             <div className="due">Next payment due or in review <b>{inr(due)}</b></div>
           </section>
           <section className="card">
-            <h2>Meal preferences</h2>
+            {focus.id === "ev_sleigh" ? <>
+              <h2>Christmas guest list</h2>
+              <p>Confirmed guests</p>
+              <div className="due">Secret Santa <b>{paid.filter(b=>b.secret_santa==="Yes").length}</b></div>
+              <div className="due">After dark &amp; stay <b>{paid.filter(b=>b.after_dark==="Yes").length}</b></div>
+              <Link className="b" href="/admin/bookings?event=ev_sleigh">View registrations ↗</Link>
+            </> : <><h2>Meal preferences</h2>
             <div className="meal-ring">
               <div style={{ background: `conic-gradient(#287766 ${100*veg/Math.max(1,passes)}%, #c2634e 0 ${100*meals.length/Math.max(1,passes)}%, #eee9e6 0)` }}>
                 <b>{passes}<small>Confirmed</small></b>
               </div>
               <dl><dt>Veg</dt><dd>{veg}</dd><dt>Non-veg</dt><dd>{meals.length-veg}</dd><dt>Unspecified</dt><dd>{passes-meals.length}</dd></dl>
-            </div>
+            </div></>}
           </section>
         </div>
       </> : <Link className="b" href="/admin/events">Create your first event</Link>}
