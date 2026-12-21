@@ -84,13 +84,16 @@ export async function quote(input: QuoteInput, exec?: Exec): Promise<Quote> {
   if (!tier) return { ...base, error: "Choose a pass." };
   const qty = Math.floor(Number(input.qty) || 0);
   if (qty < 1) return { ...base, tier, error: "Choose how many passes you need." };
+  const bundle = input.eventId === "ev_sleigh";
+  if (bundle && input.qty !== tier.max_per_booking) return { ...base, error: "Guest count changed. Refresh and select your pass again." };
+  const units = bundle ? 1 : qty;
   if (qty > tier.max_per_booking) return { ...base, tier, error: `You can book up to ${tier.max_per_booking} passes at a time.` };
   if (tier.state !== "on_sale") return { ...base, tier, error: "This pass isn't on sale right now." };
-  if (qty > tier.remaining) return { ...base, tier, error: `Only ${tier.remaining} left in this pass.` };
+  if (units > tier.remaining) return { ...base, tier, error: `Only ${tier.remaining} left in this pass.` };
 
   const unit = tier.price;
   const floor = input.eventId === "ev_road" ? 6999 * qty : 0;
-  const subtotal = unit * qty;
+  const subtotal = unit * units;
   if (subtotal < floor) return { ...base, tier, error: "This price needs to be checked by the team." };
   const out: Quote = { ok: true, tier, unit, subtotal, discount: 0, total: subtotal };
 

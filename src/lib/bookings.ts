@@ -1,4 +1,5 @@
 import { balanceDeadline, policyVersion, draft, payerPattern, reported, upiId } from "./upi";
+import { partyGuest, type PartyGuest } from "./sleigh";
 import { sleighSlug } from "./launch";
 import { randomBytes } from "node:crypto";
 import { db, q1, run } from "./db";
@@ -24,6 +25,7 @@ export interface BookingInput {
   instagram: string;
   platform?: string;
   meals: string[];
+  companions?: unknown;
   age?: string;
   gender?: string;
   santa?: string;
@@ -50,14 +52,17 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const profile = socialLink(input.instagram, input.platform);
   if (!profile) return { ok: false, error: "Enter your social username without a profile URL.", field: "profile" };
   const sleigh = input.eventSlug === sleighSlug;
+  const guests: PartyGuest[] = [];
   if (sleigh) {
-    if (input.qty !== 1 || input.expectedTotal <= 0 || input.tierId !== "tier_sleigh" || input.code || input.platform !== "Instagram" ||
-        !/^@?[a-zA-Z0-9_][a-zA-Z0-9_.]{0,29}$/.test(input.instagram.trim()) ||
-        !/^[1-9][0-9]?$|^1[01][0-9]$|^120$/.test(input.age ?? "") ||
-        !["Male","Female","Other"].includes(input.gender ?? "") ||
-        ![input.santa,input.stay].every(answer => answer === "Yes" || answer === "No") ||
-        name.length > 100 || email.length > 254 || phone.length > 24) {
-      return { ok:false, error:"Check your Instagram username, age and party choices." };
+    const extra = input.companions ?? [];
+    if (!Array.isArray(extra) || extra.length !== input.qty - 1 || input.platform !== "Instagram" ||
+        !partyGuest({ ...input, profile: input.instagram })) {
+      return { ok:false, error:"Check the guest count and complete all guest details." };
+    }
+    for (const raw of extra) {
+      const guest = partyGuest(raw);
+      if (!guest) return {ok:false,error:"Complete all details for guest " + (guests.length + 2) + "."};
+      guests.push(guest);
     }
     input.meals = [];
     input.city = "";
@@ -78,7 +83,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const tx = await client.transaction("write");
   try {
     // A checkout holds capacity but is not a submitted registration.
-    await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', guest_age=NULL, guest_gender=NULL, secret_santa=NULL, after_dark=NULL, coupon_id=NULL, coupon_code=NULL
+    await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', additional_guests=NULL, guest_age=NULL, guest_gender=NULL, secret_santa=NULL, after_dark=NULL, coupon_id=NULL, coupon_code=NULL
       WHERE notes = ? AND status = 'pending' AND hold_until <= ? AND email <> ''`,
       args: [draft, new Date().toISOString()] });
     const qt = await quote(
@@ -102,15 +107,15 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
     const hold = qt.total ? new Date(Date.now() + 15 * 60000).toISOString() : null;
     await tx.execute({
       sql: `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, city, instagram, notes, meals,
-              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at, payment_plan, policy_version, policy_accepted_at, guest_age, guest_gender, secret_santa, after_dark)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?,?,?,?,?,?,?,?)`,
+              unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, hold_until, created_at, payment_plan, policy_version, policy_accepted_at, guest_age, guest_gender, secret_santa, after_dark, additional_guests)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'manual',?,?,?,?,?,?,?,?,?,?)`,
       args: [
         "bk_" + randomBytes(16).toString("hex"), ref, event.id, input.tierId, input.qty, name, email, phone,
         (input.city || "").trim(), profile, qt.total ? draft : "", input.meals.join(","),
         qt.unit, qt.subtotal, qt.discount, qt.total, qt.coupon?.id ?? null, qt.coupon?.code ?? null,
         status, hold, new Date().toISOString(), input.plan, sleigh ? "sleigh-2026-12-21" : policyVersion, new Date().toISOString(),
         sleigh ? input.age! : null, sleigh ? input.gender! : null,
-        sleigh ? input.santa! : null, sleigh ? input.stay! : null,
+        sleigh ? input.santa! : null, sleigh ? input.stay! : null, guests.length ? JSON.stringify(guests) : null,
       ],
     });
     await tx.commit();

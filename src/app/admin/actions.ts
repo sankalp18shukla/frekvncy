@@ -110,7 +110,7 @@ export async function saveTier(f: FormData) {
   const path = `/admin/events/${eventId}`;
   const name = str(f, "name");
   const price = int(f, "price", -1);
-  const quantity = id === "tier_sleigh" && !str(f,"quantity") ? 2147483647 : int(f, "quantity", -1);
+  const quantity = eventId === "ev_sleigh" && !str(f,"quantity") ? 2147483647 : int(f, "quantity", -1);
   if (!name || price < 0 || quantity < 0) back(path, "A pass needs a name, a price and a quantity.", true);
   const vals = [
     name, str(f, "description"), price, quantity, int(f, "sort"), istToIso(str(f, "sale_starts")), istToIso(str(f, "sale_ends")),
@@ -244,11 +244,13 @@ export async function checkIn(f: FormData) {
 export async function addOfflineBooking(f: FormData) {
   await requireAdmin();
   const tierId = str(f, "tier_id");
-  const tier = await q1<{ id: string; event_id: string; price: number }>(`SELECT id, event_id, price FROM tiers WHERE id = ?`, [tierId]);
+  const tier = await q1<{ id: string; event_id: string; price: number; max_per_booking:number }>(`SELECT id, event_id, price, max_per_booking FROM tiers WHERE id = ?`, [tierId]);
   if (!tier) back("/admin/bookings", "Choose a pass for the booking.", true);
   const qty = Math.max(1, int(f, "qty", 1));
   const name = str(f, "name");
   if (!name) back("/admin/bookings", "Add the guest's name.", true);
+  const bundle = tier!.event_id === "ev_sleigh";
+  if (bundle && qty !== 1) back("/admin/bookings","Add one Christmas package at a time. Guest count comes from the offer.",true);
   const subtotal = Number(tier!.price) * qty;
   const total = str(f, "total") === "" ? subtotal : Math.max(0, int(f, "total"));
   const code = normCode(str(f, "code"));
@@ -257,7 +259,7 @@ export async function addOfflineBooking(f: FormData) {
   await run(
     `INSERT INTO bookings (id, ref, event_id, tier_id, qty, name, email, phone, notes, unit_price, subtotal, discount, total, coupon_id, coupon_code, status, payment_method, paid_at, created_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'paid','offline',?,?)`,
-    ["bk_" + randomBytes(16).toString("hex"), makeRef(), tier!.event_id, tierId, qty, name, str(f, "email").toLowerCase(), str(f, "phone"), str(f, "notes"),
+    ["bk_" + randomBytes(16).toString("hex"), makeRef(), tier!.event_id, tierId, bundle ? tier!.max_per_booking : qty, name, str(f, "email").toLowerCase(), str(f, "phone"), str(f, "notes"),
       Number(tier!.price), subtotal, subtotal - total, total, coupon?.id ?? null, coupon ? code : null, now, now],
   );
   back("/admin/bookings", `Offline booking for ${name} added.`);

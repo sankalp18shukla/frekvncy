@@ -1,3 +1,4 @@
+import { companions } from "@/lib/sleigh";
 import { advancePerGuest, dueNow } from "@/lib/upi";
 import Link from "next/link";
 import { bookingState, couponStats, listBookings } from "@/lib/admin-data";
@@ -18,7 +19,8 @@ export default async function Overview() {
   const revenue = paid.reduce((s, b) => s + b.total, 0);
   const advances = pending.reduce((s, b) => s + (b.advance_verified_at ? advancePerGuest * b.qty : 0), 0);
   const passes = paid.reduce((s, b) => s + b.qty, 0);
-  const capacity = tiers.reduce((s, t) => s + t.quantity, 0);
+  const capacity = tiers.reduce((s, t) => s + t.quantity * (focus?.id === "ev_sleigh" ? t.max_per_booking : 1), 0);
+  const choices = paid.flatMap(b=>[{santa:b.secret_santa,stay:b.after_dark}, ...companions(b)]);
   const referrals = (await couponStats()).filter((c) => c.paid_bookings > 0 || c.pending_bookings > 0).slice(0, 8);
   const recent = (await listBookings({ limit: 8 })).slice(0, 8);
 
@@ -73,8 +75,8 @@ export default async function Overview() {
             {focus.id === "ev_sleigh" ? <>
               <h2>Christmas guest list</h2>
               <p>Confirmed guests</p>
-              <div className="due">Secret Santa <b>{paid.filter(b=>b.secret_santa==="Yes").length}</b></div>
-              <div className="due">After dark &amp; stay <b>{paid.filter(b=>b.after_dark==="Yes").length}</b></div>
+              <div className="due">Secret Santa <b>{choices.filter(g=>g.santa==="Yes").length}</b></div>
+              <div className="due">After dark &amp; stay <b>{choices.filter(g=>g.stay==="Yes").length}</b></div>
               <Link className="b" href="/admin/bookings?event=ev_sleigh">View registrations ↗</Link>
             </> : <><h2>Meal preferences</h2>
             <div className="meal-ring">
@@ -142,7 +144,7 @@ export default async function Overview() {
                       <td>
                         <b>{b.name}</b>
                         <div className="tiny">
-                          {b.tier_name} × {b.qty}, {dateTime(b.created_at)}
+                          {b.tier_name} · {b.qty} guest(s), {dateTime(b.created_at)}
                         </div>
                       </td>
                       <td className="num">{inr(b.total)}</td>

@@ -33,7 +33,7 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
     {sleigh && <a className="ul" href="/events/sleigh-the-frequency">← Sleigh the Frequency</a>}
     <article className="ticket">
       <div className="ticket-top">
-        <span>{b.event_title} · {b.tier_name} × {b.qty}</span>
+        <span>{b.event_title} · {b.tier_name} · {b.qty} {b.qty === 1 ? "guest" : "guests"}</span>
         <h1>{reviewing ? "Application received" : expired ? "Hold expired" : advance ? "Pay advance" : balance ? "Pay balance" : "Pay by UPI"}</h1>
         <strong>{amount} · {reference}</strong>
         {advance && <p>{inr(b.total - dueNow(b))} balance due 26–27 Dec · {inr(b.total)} total</p>}

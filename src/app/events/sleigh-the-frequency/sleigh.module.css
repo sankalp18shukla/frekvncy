@@ -182,3 +182,31 @@
   .tape span{font-size:15px;line-height:2}
   .tape span:after{margin:0 .45em}
 }
+.ticket{align-items:flex-start}
+.ticket>div{position:sticky;top:5vh}
+.form{min-width:0}
+.form .offers{margin:0;min-width:0}
+.form .offers legend,.guest h3{font:normal 1.65rem/1.2 var(--display);text-transform:uppercase}
+.form .offers label{display:grid;grid-template-columns:auto 1fr auto;width:100%;gap:14px;padding:15px;border:1px solid #ae503b80;cursor:pointer;align-items:center}
+.form .offers label:has(:checked){background:#fff6e4;border-color:#b4110c;box-shadow:inset 3px 0 #b4110c}
+.offers small{display:block;font-weight:500;color:#7c3529}
+.offers b{font-size:1.15rem}
+.codes,.guest{padding-top:24px}
+.codes>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.codes input,.codes button{background:transparent;color:inherit;border:1px solid #ae503b88;padding:10px 12px;min-width:0}
+.codes input{flex:1;border:0;border-bottom:1px solid #ae503b}
+.codes button{cursor:pointer;font-weight:700;font-size:.85rem;overflow-wrap:anywhere}
+.codes input+button,.codes button:hover{background:#a41409;color:#fff3d9}
+.codes [role=status]{color:#146036;font-weight:700}
+.form [role=alert]{color:#ad110b}
+.guest h3{border-top:1px dashed #ae503b88;padding-top:22px;margin:0 0 20px}
+.summary{display:grid;grid-template-columns:1fr auto;margin:26px 0 0;row-gap:4px}
+.summary dd{text-align:right;margin:0}
+.summary :nth-last-child(-n+2){border-top:1px solid #ae503b88;padding-top:12px;margin-top:8px;font-size:1.16rem;font-weight:800}
+@media(max-width:760px){
+  .ticket>div{position:static}
+  .form .offers label{padding:10px;gap:8px}
+  .form .offers b{font-size:1rem}
+  .form .offers small{font-size:.76rem}
+  .form fieldset{min-width:0}
+}

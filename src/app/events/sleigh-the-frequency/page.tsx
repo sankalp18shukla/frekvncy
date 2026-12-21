@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Wordmark from "@/components/Wordmark";
 import Registration from "./Registration";
-import { getEventBySlug, isUpcoming, tierViews } from "@/lib/events";
+import { partyOffers } from "@/lib/party-offers";
+import { getEventBySlug, isUpcoming } from "@/lib/events";
 import { previewOnly, sleighSlug } from "@/lib/launch";
 import { inr, site } from "@/lib/format";
 import { notFound } from "next/navigation";
@@ -42,9 +43,8 @@ const questions = [
 export default async function Christmas() {
   const event = await getEventBySlug(sleighSlug);
   if (!event) notFound();
-  const tier = (await tierViews(event.id)).find(t=>t.id === "tier_sleigh");
-  const available = !previewOnly && event.ticketing && isUpcoming(event) && tier?.state === "on_sale";
-  const price = tier?.price ?? 1699;
+  const offers = !previewOnly && event.ticketing && isUpcoming(event) ? await partyOffers(event.id) : [];
+  const price = offers.length ? Math.min(...offers.map(o=>o.price)) : null;
   return <main className={s.page} id="top">
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
       <defs>
@@ -67,7 +67,7 @@ export default async function Christmas() {
         <div className={s.eyebrow}>Christmas night · 2026</div>
         <h1><span className={s.sleigh}>Sleigh the</span>{" "}<span className={s.frequency}>Frequency</span></h1>
         <time dateTime="2026-12-25T19:00:00+05:30">Fri, 25 Dec <b>✦</b> 7 PM onwards</time>
-        <div className={s.buy}><Register/><div><strong>{inr(price)}</strong><small>Food &amp; refreshments included</small></div></div>
+        <div className={s.buy}><Register/><div><strong>{price === null ? "Closed" : (offers.length > 1 ? "From " : "") + inr(price)}</strong><small>Food &amp; refreshments included</small></div></div>
       </div>
     </section>
     <div className={s.tape} aria-hidden="true">{[0,1].map(n=><div key={n}>{["Secret Santa","Open mic","DJ Mugdha","BYOB","Music & games","After dark party"].map(item=><span key={item}>{item}</span>)}</div>)}</div>
@@ -99,11 +99,11 @@ export default async function Christmas() {
       <div><div className={s.kicker}>Fri 25 Dec &nbsp; ✦ &nbsp; 7 PM</div>
         <div className={s.bells} aria-hidden="true" />
         <h2>Get your pass</h2>
-        <strong>{inr(price)}</strong>
-        <p>One guest per registration. Food and refreshments included.</p>
+        <p>Food and refreshments included for every guest.</p>
+        <p>Coming together? You’ll share one entry QR. Please arrive together.</p>
         <p>Venue shared on WhatsApp after confirmation.</p>
       </div>
-      {available ? <Registration price={price} /> : <p>Registration is closed.</p>}
+      {offers.length ? <Registration offers={offers} /> : <p>Registration is closed.</p>}
     </section>
     <footer className={s.footer}><a className={s.brand} href="#top"><Wordmark /></a>
       <Link href="/events/one-for-the-road">One for the Road ↗</Link>

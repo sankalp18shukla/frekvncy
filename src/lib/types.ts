@@ -104,6 +104,7 @@ export interface BookingRow {
   phone: string;
   city: string;
   instagram: string;
+  additional_guests: string | null;
   guest_age: string | null;
   guest_gender: string | null;
   secret_santa: string | null;

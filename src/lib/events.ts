@@ -57,10 +57,12 @@ export async function tierViews(eventId: string, exec?: Exec): Promise<TierView[
   const tiers = (await run<TierRow>(`SELECT * FROM tiers WHERE event_id = ? ORDER BY sort, price`, [eventId])).map(
     (t) => ({ ...t, price: Number(t.price), quantity: Number(t.quantity), sort: Number(t.sort), active: Number(t.active), waits_for_previous: Number(t.waits_for_previous), max_per_booking: Number(t.max_per_booking) }),
   );
+  // Christmas stock is measured in packages. The booking qty counts people at the door.
+  const units = eventId === "ev_sleigh" ? "1" : "qty";
   const counts = await run<{ tier_id: string; sold: number; held: number }>(
     `SELECT tier_id,
-            COALESCE(SUM(CASE WHEN status = 'paid' THEN qty ELSE 0 END), 0) AS sold,
-            COALESCE(SUM(CASE WHEN status = 'pending' AND hold_until > ? THEN qty ELSE 0 END), 0) AS held
+            COALESCE(SUM(CASE WHEN status = 'paid' THEN ${units} ELSE 0 END), 0) AS sold,
+            COALESCE(SUM(CASE WHEN status = 'pending' AND hold_until > ? THEN ${units} ELSE 0 END), 0) AS held
        FROM bookings WHERE event_id = ? GROUP BY tier_id`,
     [now, eventId],
   );

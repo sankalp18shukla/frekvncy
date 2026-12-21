@@ -1,4 +1,5 @@
 import { q, q1 } from "./db";
+import { companions } from "./sleigh";
 import { entryToken } from "./verify-pass";
 
 export type Guest = {
@@ -13,13 +14,16 @@ export type ScanResult =
   | { status: "invalid" | "wrong-event" }
   | { status: "accepted" | "duplicate"; reference: string; name: string; qty: number; checkedIn: string };
 
-export function guestList(eventId: string) {
+export async function guestList(eventId: string) {
   // Keep the private ticket links and QR credentials out of the roster.
-  return q<Guest>(
-    `SELECT substr(b.ref,1,12) AS reference, b.name, b.qty, t.name AS tier, b.checked_in_at AS "checkedIn"
+  const rows = await q<Guest & {additional_guests:string|null}>(
+    `SELECT substr(b.ref,1,12) AS reference, b.name, b.additional_guests, b.qty, t.name AS tier, b.checked_in_at AS "checkedIn"
      FROM bookings b JOIN tiers t ON t.id=b.tier_id
      JOIN events e ON e.id=b.event_id WHERE b.event_id=? AND e.published=1 AND e.ticketing=1 AND b.status='paid' ORDER BY lower(b.name), b.ref`, [eventId]
   );
+  return rows.map(({additional_guests,...g})=>({
+    ...g, name:[g.name,...companions({additional_guests}).map(guest=>guest.name)].join(" · ")
+  }));
 }
 
 export async function admit(eventId: string, qr: unknown): Promise<ScanResult> {

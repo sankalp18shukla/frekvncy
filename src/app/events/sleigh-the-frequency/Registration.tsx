@@ -1,57 +1,144 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { policyVersion } from "@/lib/upi";
 import { sleighSlug } from "@/lib/launch";
-import { socialLink, whatsappNumber } from "@/lib/application";
+import { inr } from "@/lib/format";
+import { partyGuest, type PartyOffer } from "@/lib/sleigh";
 import s from "./sleigh.module.css";
 
-export default function Registration({ price }: { price: number }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent<HTMLFormElement>) {
+const prefix = (i:number) => i ? "guest"+(i+1)+"_" : "";
+const heading = (i:number) => i===0 ? "Your details" : i===1 ? "Plus one details" : "Guest "+(i+1)+" details";
+
+function GuestFields({index}: {index:number}) {
+  const id=prefix(index);
+  return <section className={s.guest}>
+    <h3>{heading(index)}</h3>
+    <div className={s.fields}>
+      <label>Full name<input name={id+"name"} autoComplete={index?"off":"name"} minLength={2} maxLength={100} required /></label>
+      <label>Instagram username<input name={id+"profile"} placeholder="@username" autoCapitalize="none" maxLength={31} required /></label>
+      <label>WhatsApp number<input name={id+"phone"} type="tel" autoComplete={index?"off":"tel"} maxLength={24} required /></label>
+      <label>Email<input name={id+"email"} type="email" autoComplete={index?"off":"email"} maxLength={254} required /></label>
+      <label>Gender<select name={id+"gender"} defaultValue="" required><option value="" disabled>Select</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+      <label>Age<input name={id+"age"} type="number" min="1" max="120" inputMode="numeric" required /></label>
+    </div>
+    {([["santa","Joining Secret Santa?"],["stay","Joining the after-dark party & stay?"]] as const).map(([name,text])=>
+      <fieldset key={name}><legend>{text}</legend>
+        {["Yes","No"].map(v=><label key={v}><input type="radio" name={id+name} value={v} required />{v}</label>)}
+      </fieldset>)}
+  </section>;
+}
+
+export default function Registration({offers}: {offers:PartyOffer[]}) {
+  const form = useRef<HTMLFormElement>(null);
+  const request = useRef(0);
+  const [offer, select] = useState(offers[0]);
+  const [code,setCode] = useState("");
+  const [discount,setDiscount] = useState(0);
+  const [checking,setChecking] = useState(false);
+  const [couponError,setCouponError] = useState("");
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [submitted,setSubmitted] = useState(false);
+  const total = offer.price-discount;
+
+  function reset(value="") {
+    request.current++;
+    setCode(value.toUpperCase());
+    setChecking(false);
+    setCouponError("");
+    setError("");
+    setDiscount(0);
+  }
+  async function apply(value:string) {
+    const normalized=value.trim().toUpperCase();
+    reset(normalized);
+    if (!normalized) return setCouponError("Enter a code first.");
+    const id=request.current;
+    const data=new FormData(form.current!);
+    setChecking(true);
+    try {
+      const res=await fetch("/api/quote",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({eventSlug:sleighSlug,tierId:offer.id,qty:offer.guests,code:normalized,
+          phone:data.get("phone"),email:data.get("email")})});
+      const result=await res.json();
+      if (id!==request.current) return;
+      if (!result.ok || result.couponError || !result.coupon) return setCouponError(result.couponError || result.error || "Invalid coupon.");
+      if (result.subtotal!==offer.price) return setCouponError("Price changed. Refresh to see the latest offers.");
+      setDiscount(result.discount);
+    } catch {
+      if (id===request.current) setCouponError("Couldn’t check this code. Try again.");
+    } finally {
+      if (id===request.current) setChecking(false);
+    }
+  }
+  async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    if (!whatsappNumber(String(data.phone))) return setError("Check your WhatsApp number.");
-    if (!socialLink(String(data.profile))) return setError("Enter your Instagram username, without a link.");
+    if (busy || checking) return;
+    if (code.trim() && !discount) return setError("Apply the code or clear it to continue.");
+    const data=new FormData(e.currentTarget);
+    const guests=[];
+    for(let i=0;i<offer.guests;i++) {
+      const guest=partyGuest(Object.fromEntries(["name","phone","profile","email","age","gender","santa","stay"].map(key=>[key,data.get(prefix(i)+key)])));
+      if(!guest) return setError(heading(i)+" — check the name, WhatsApp number, Instagram username and email.");
+      guests.push(guest);
+    }
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/bookings", {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({...data, eventSlug:sleighSlug, tierId:"tier_sleigh", qty:1,
-          platform:"Instagram", policy:policyVersion, expectedTotal:price, expectedDue:price, plan:"full"}),
+      const response=await fetch("/api/bookings",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...guests[0],companions:guests.slice(1),consent:data.get("consent"),code:discount?code:"",
+          eventSlug:sleighSlug,tierId:offer.id,qty:offer.guests,platform:"Instagram",policy:policyVersion,
+          expectedTotal:total,expectedDue:total,plan:"full"}),
       });
-      const result = await response.json();
-      if (result.ok && result.ref) {
-        window.location.assign("/booking/" + encodeURIComponent(result.ref));
+      const result=await response.json();
+      if(result.ok && result.ref) {
+        if(result.status==="review") return setSubmitted(true);
+        window.location.assign("/booking/"+encodeURIComponent(result.ref));
         return;
       }
+      if (result.field==="code") reset(code);
       setError(result.error || "Please check your details.");
     } catch {
       setError("Couldn’t open payment. Check your connection and try again.");
     }
     setBusy(false);
   }
-
-  return <form method="post" onSubmit={submit} className={s.form}>
-    <div className={s.fields}>
-      <label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={100} required /></label>
-      <label>Instagram username<input name="profile" placeholder="@username" autoCapitalize="none" maxLength={31} required /></label>
-      <label>WhatsApp number<input name="phone" type="tel" autoComplete="tel" maxLength={24} required /></label>
-      <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-      <label>Gender<select name="gender" defaultValue="" required><option value="" disabled>Select</option><option>Male</option><option>Female</option><option>Other</option></select></label>
-      <label>Age<input name="age" type="number" min="1" max="120" inputMode="numeric" required /></label>
+  if(submitted) return <p role="status">Registration received. Your code covers the full amount. We’ll review the profiles and follow up on WhatsApp.</p>;
+  return <form ref={form} onChange={e=>{
+    if ((checking || couponError) && e.target instanceof HTMLInputElement && ["email","phone"].includes(e.target.name)) reset(code);
+  }} method="post" onSubmit={submit} className={s.form}>
+    <fieldset className={s.offers} disabled={busy}>
+      <legend>Choose your pass</legend>
+      {offers.map(o=><label key={o.id}>
+        <input type="radio" name="offer" value={o.id} checked={offer.id===o.id} onChange={()=>{select(o);reset();}}/>
+        <span>{o.name}<small>{o.guests} {o.guests===1?"guest":"guests"}{o.description && " · "+o.description}</small></span>
+        <b>{inr(o.price)}</b>
+      </label>)}
+    </fieldset>
+    <div className={s.codes}>
+      <label htmlFor="coupon">Coupon or referral code</label>
+      {offer.coupons.length>0 && <div>{offer.coupons.map(c=><button type="button" key={c.code} disabled={busy} onClick={()=>apply(c.code)}>{c.code} · {c.label}</button>)}</div>}
+      <div>
+        <input id="coupon" placeholder="Enter code" value={code} maxLength={30} disabled={busy}
+          onChange={e=>reset(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();apply(code);}}}/>
+        {discount>0 ? <button type="button" disabled={busy} onClick={()=>reset()}>Remove</button> :
+          <button type="button" disabled={busy || checking} onClick={()=>apply(code)}>{checking?"Checking…":"Apply"}</button>}
+      </div>
+      {couponError && <p role="alert">{couponError}</p>}
+      {discount>0 && <p role="status">{code} applied · You save {inr(discount)}</p>}
     </div>
-    {([["santa","Joining Secret Santa?"],["stay","Joining the after-dark party & stay?"]] as const).map(([name,text])=>
-      <fieldset key={name}><legend>{text}</legend>
-        {["Yes","No"].map(v=><label key={v}><input type="radio" name={name} value={v} required />{v}</label>)}
-      </fieldset>)}
+    {Array.from({length:offer.guests},(_,index)=><GuestFields key={index} index={index}/>)}
+    <dl className={s.summary} aria-live="polite">
+      <dt>{offer.name}</dt><dd>{inr(offer.price)}</dd>
+      <dt>Discount</dt><dd>{discount>0?"−":""}{inr(discount)}</dd>
+      <dt>Total payable</dt><dd>{inr(total)}</dd>
+    </dl>
     <label className={s.accept}><input type="checkbox" name="consent" value="yes" required/>
-      <span>I agree to profile review and the <a href="#terms">refund and cancellation terms</a>. The team will use my details to verify payment and coordinate entry.</span>
+      <span>I agree to profile review and the <a href="#terms">refund and cancellation terms</a>. The team will use these details to verify payment and coordinate entry.</span>
     </label>
     {error && <p role="alert">{error}</p>}
-    <button className={s.register} disabled={busy}>{busy ? "Opening payment…" : "Continue to payment →"}</button>
+    <button className={s.register} type="submit" disabled={busy || checking}>{busy?"Please wait…":total?"Continue to payment →":"Submit for review →"}</button>
   </form>;
 }

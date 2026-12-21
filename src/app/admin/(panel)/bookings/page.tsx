@@ -7,6 +7,7 @@ import { ticketOrigin } from "@/lib/ticket";
 import Link from "next/link";
 import { bookingState, listBookings } from "@/lib/admin-data";
 import { q } from "@/lib/db";
+import { companions } from "@/lib/sleigh";
 import { listEvents } from "@/lib/events";
 import { dateTime, inr } from "@/lib/format";
 import type { TierRow } from "@/lib/types";
@@ -117,12 +118,18 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                 <div className="tiny">{b.email}</div>
                 <div className="tiny">{b.phone} {b.city && " · " + b.city}</div>
               </div>
-              <div><b>{b.tier_name} × {b.qty}</b><div className="tiny">{b.event_title}</div>
+              <div><b>{b.tier_name} · {b.qty} {b.qty === 1 ? "guest" : "guests"}</b><div className="tiny">{b.event_title}</div>
                 <div className="tiny">{b.guest_age ? b.guest_gender + " · Age " + b.guest_age : mealLabel(b.meals)}</div></div>
               <div><b>{inr(b.total)}</b><div className="tiny">{b.coupon_code} {b.discount > 0 && "−" + inr(b.discount)}</div>
                 {st === "pending" && <div className="tiny">Hold ends {dateTime(b.hold_until)}</div>}</div>
             </div>
             {b.secret_santa && <p><b>Secret Santa</b> · {b.secret_santa} &nbsp; <b>After dark &amp; stay</b> · {b.after_dark}</p>}
+            {companions(b).map((g,i)=><section key={i} style={{borderTop:"1px solid var(--line)",paddingTop:12}}>
+              <b>{i===0 ? "Plus one" : "Guest "+(i+2)} · {g.name}</b>
+              <p className="tiny">{g.email} · {g.phone} · {g.gender} · Age {g.age}</p>
+              <p className="tiny">Secret Santa · {g.santa} &nbsp; After dark &amp; stay · {g.stay}</p>
+              <GuestContact phone={g.phone} number={whatsappNumber(g.phone)} profile={profileLink(g.profile)} />
+            </section>)}
             {b.refund_upi && <p>Refund UPI ID · <b>{b.refund_upi}</b></p>}
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.payment_plan === "deposit" && <p className="tiny">{inr(2000 * b.qty)} advance {b.advance_verified_at ? "verified" : "to check"} · {inr(b.total - 2000 * b.qty)} balance {st === "paid" ? "paid" : "due 26–27 Dec"}</p>}

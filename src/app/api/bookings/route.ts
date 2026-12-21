@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     instagram: String(b.profile || ""),
     platform: String(b.platform || "Instagram"),
     meals: b.meals,
+    companions: b.companions,
     age: String(b.age || ""),
     gender: String(b.gender || ""),
     santa: String(b.santa || ""),

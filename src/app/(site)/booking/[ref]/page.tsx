@@ -50,7 +50,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <div>
                 <dt>Pass</dt>
                 <dd>
-                  {b.tier_name} × {b.qty}
+                  {b.tier_name} · {b.qty} {b.qty === 1 ? "guest" : "guests"}
                 </dd>
               </div>
               <div>

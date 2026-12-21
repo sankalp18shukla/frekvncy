@@ -19,16 +19,16 @@ function TierForm({ eventId, t, nextSort }: { eventId: string; t?: TierView; nex
           <input name="name" defaultValue={t?.name} placeholder="Early bird" required />
         </label>
         <label className="f">
-          Price (₹)
+          {eventId === "ev_sleigh" ? "Total offer price (₹)" : "Price (₹)"}
           <input name="price" type="number" min={0} defaultValue={t?.price} required />
         </label>
         <label className="f">
           Passes available <small>total, including sold</small>
-          <input name="quantity" type="number" min={0} defaultValue={t?.quantity === 2147483647 ? "" : t?.quantity} placeholder={t?.id === "tier_sleigh" ? "Uncapped" : undefined} required={t?.id !== "tier_sleigh"} />
+          <input name="quantity" type="number" min={0} defaultValue={t?.quantity === 2147483647 ? "" : t?.quantity} placeholder={eventId === "ev_sleigh" ? "Uncapped" : undefined} required={eventId !== "ev_sleigh"} />
         </label>
         <label className="f">
-          Max per booking
-          <input name="max_per_booking" type="number" min={1} defaultValue={t?.max_per_booking ?? 4} />
+          {eventId === "ev_sleigh" ? "Guests included per offer" : "Max per booking"}
+          <input name="max_per_booking" type="number" min={1} defaultValue={t?.max_per_booking ?? (eventId === "ev_sleigh" ? 1 : 4)} />
         </label>
       </div>
       <label className="f">

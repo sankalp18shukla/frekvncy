@@ -118,7 +118,7 @@ export default function Scanner({ events, initialEvent, initialGuests }: {
         <button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</nav>
       {shown.length ? <ul>{shown.map(g =>
         <li key={g.reference} className={g.checkedIn ? "arrived" : ""}>
-          <div><strong>{g.name}</strong><small>{g.reference} · {g.tier} × {g.qty}</small></div>
+          <div><strong>{g.name}</strong><small>{g.reference} · {g.tier} · {g.qty} {g.qty === 1 ? "guest" : "guests"}</small></div>
           <span>{g.checkedIn ? "✓ " + clock.format(new Date(g.checkedIn)) : "Waiting"}</span>
         </li>
       )}</ul> : <p>{!rows ? "Loading guest list…" : guests.length ? "No matching guests." : "No confirmed registrations yet."}</p>}

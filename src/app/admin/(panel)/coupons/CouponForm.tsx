@@ -48,6 +48,7 @@ export default function CouponForm({ c, events, tiers }: { c?: CouponRow; events
           <input name="per_person_limit" type="number" min={1} defaultValue={c ? (c.per_person_limit ?? "") : 1} />
         </label>
       </div>
+      <p className="tiny">Active discount codes available to everyone appear on the Christmas form when the event and pass match. Referrals and codes restricted to specific people stay private.</p>
       <label className="f">
         Only these people can use it <small>emails or phone numbers, one per line. Leave blank for anyone.</small>
         <textarea name="allowed_emails" defaultValue={c?.allowed_emails} style={{ minHeight: 70 }} placeholder={"friend@example.com\n9876543210"} />
