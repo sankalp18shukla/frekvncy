@@ -1,0 +1,119 @@
+@font-face{font-family:Sleigh;src:url(/media/sleigh/anton.woff2) format("woff2");font-display:swap}
+.page {
+  --red:#bc140b; --paper:#ffdfbb; --display:Sleigh,Impact,sans-serif;
+  background:radial-gradient(ellipse at 60% 6%,#d51e10,transparent 30%),linear-gradient(165deg,#b71007,#ce1b0c 45%,#960a06);
+  isolation:isolate;overflow:clip;color:var(--paper);font-size:clamp(16px,1.2vw,20px)
+}
+.page::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.39;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.67' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.93' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
+.page a{text-decoration:none}
+.page p{margin:0;text-wrap:pretty}
+.nav,.footer,.lineup,.santa,.info,.ticket,.hero{width:min(90%,1500px);margin:auto}
+.nav,.footer,.nav nav,.register,.buy,.eyebrow,.tape,.tape div,.ticket,.hero{display:flex;align-items:center}
+.nav,.footer{justify-content:space-between;font-size:.89em;font-weight:600}
+.nav{height:clamp(76px,7vw,106px);border-bottom:1px solid #ffdfbb66;position:relative;z-index:2}
+.brand{font:bold clamp(28px,3vw,50px)/1 var(--sans);letter-spacing:-.075em}
+.brand sup{font:normal .55em/1 Georgia;vertical-align:top;margin-left:.15em}
+.nav nav{gap:3vw}
+.register{display:inline-flex;white-space:nowrap;gap:1.5em;justify-content:center;background:var(--paper);color:#90100a;font-weight:800;border-radius:100px;line-height:1;padding:1em 1.6em;transition:transform .25s,background .25s}
+.register span{font-size:1.35em;line-height:.7}
+.register:hover{transform:translateY(-3px);background:#fff2d7}
+.nav nav a:hover,.footer a:hover{text-decoration:underline;text-underline-offset:.35em}
+.hero{position:relative;justify-content:flex-end;min-height:min(50vw,830px);padding:3.6% 0 4%;container-type:inline-size;isolation:isolate}
+.dj,.sleigh,.frequency{background-image:url(/media/sleigh/poster.webp);background-repeat:no-repeat;display:block;filter:url("#poster-ink")}
+.dj{position:absolute;bottom:-1.2%;left:-10%;width:66%;aspect-ratio:695/512;background-size:294.68% 100%;mask-image:linear-gradient(to right,black 98%,transparent);z-index:-1;animation:arrive 1s var(--ease-out) backwards}
+.bill{width:52%;text-align:center;position:relative;animation:arrive .85s var(--ease-out) backwards}
+.eyebrow,.kicker{text-transform:uppercase;font-weight:700;font-size:clamp(12px,1vw,16px);letter-spacing:.18em}
+.eyebrow{justify-content:center;gap:1.7em}
+.eyebrow i{width:2em;height:2em;clip-path:polygon(50% 0,56% 39%,85% 15%,61% 44%,100% 50%,61% 56%,85% 85%,56% 61%,50% 100%,44% 61%,15% 85%,39% 56%,0 50%,39% 44%,15% 15%,44% 39%);background:currentColor;animation:twinkle 3s ease-in-out infinite}
+.eyebrow i:last-child{animation-delay:-1.5s}
+.bill h1{margin:5% auto 1%;mix-blend-mode:lighten}
+.sleigh{width:85%;aspect-ratio:575/160;margin:auto;background-size:356.17% 320%;background-position:47.45% 56.25%}
+.frequency{width:100%;aspect-ratio:708/213;background-size:289.27% 240.38%;background-position:95.25% 63.3%;margin-top:-2%;transform:rotate(-3deg)}
+.bill time{display:block;font:normal 2.55cqw/1.35 var(--display);letter-spacing:.03em;text-transform:uppercase;margin:4% 0 6%}
+.bill time b{font:normal .8em Georgia;vertical-align:.1em;margin:0 .4em}
+.buy{justify-content:center;gap:2.1em;text-align:left}
+.buy strong,.ticket strong{font:bold 1.75em/1.1 var(--sans);letter-spacing:-.05em}
+.buy small,.ticket small{display:block;margin-top:.38em;font-size:.78em;font-weight:600;line-height:1.35}
+.tape{background:var(--paper);color:#ad110b;overflow:hidden;position:relative;transform:rotate(-1.25deg) scale(1.02);box-shadow:0 7px 0 #65090033}
+.tape div{flex:none;min-width:100%;justify-content:space-around;animation:travel 38s linear infinite}
+.tape span{white-space:nowrap;font:normal clamp(20px,2vw,34px)/2.7 var(--display);text-transform:uppercase}
+.tape span:after{content:"✦";margin:0 1.2em;font-family:Georgia}
+.lineup,.santa,.info{display:grid;grid-template-columns:44% 50%;gap:6%;padding:clamp(70px,8vw,150px) 0;align-items:center}
+.page h2,.page h3{font-family:var(--display);font-weight:normal;letter-spacing:0;line-height:1.1}
+.page h2{font-size:clamp(54px,7vw,114px);text-transform:uppercase;margin:.15em 0 .3em}
+.page h3{font-size:clamp(29px,3vw,50px);margin-bottom:.35em}
+.lineup ol{margin:0;padding:0;list-style:none}
+.lineup li{border-top:1px solid #ffdfbb70;display:flex;gap:6%;padding:1.55em 0}
+.lineup li:last-child{border-bottom:1px solid #ffdfbb70}
+.lineup li span{font:italic 500 1.9em/1 var(--serif)}
+.disc{width:72%;aspect-ratio:1;border-radius:50%;margin-top:8%;background:repeating-radial-gradient(#27050488 0 1px,transparent 2px 4px),conic-gradient(#250403,#954235,#220202 24%,#2f0302 43%,#9f473b,#260404 72%,#250403);box-shadow:0 16px 32px #5f03066b,inset 0 0 0 5px #2f0402}
+.disc svg{display:block;animation:spin 19s linear infinite}
+.disc text{font:700 14px var(--sans);fill:currentColor;letter-spacing:.1em}
+.santa{position:relative;background:var(--paper);color:#a4120b;box-shadow:0 0 0 100vmax var(--paper);clip-path:inset(0 -100vmax);padding-block:6vw}
+.santa p{max-width:46ch;margin:1em 0}
+.santa a,.info a{display:inline-block;font-weight:bold;border-bottom:1px solid}
+.santa a:focus-visible,.ticket a:focus-visible{outline-color:#850b04}
+.gift{width:78%;margin:auto;transform:rotate(-10deg)}
+.gift svg{display:block;width:100%}
+.info{align-items:start}
+.info h2{font-size:clamp(48px,5.6vw,100px);margin-top:0}
+.info details{border-top:1px solid #ffdfbb70}
+.info details:last-child{border-bottom:1px solid #ffdfbb70}
+.info summary{list-style:none;cursor:pointer;font-size:1.12em;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:1.2em 0;gap:12px}
+.info summary::-webkit-details-marker{display:none}
+.info summary:after{content:"+";font:normal 1.6em/1 var(--sans)}
+.info details[open] summary:after{content:"−"}
+.info details p{margin-bottom:1.7em}
+.ticket{background:var(--paper);color:#98140b;mask:radial-gradient(circle at left,transparent 14px,#000 15px) left/51% 100% no-repeat,radial-gradient(circle at right,transparent 14px,#000 15px) right/51% 100% no-repeat}
+.ticket>div{padding:4%;flex:1}
+.ticket h2{font-size:clamp(36px,4.7vw,78px)}
+.ticket>div:last-child{flex:0 0 30%;border-left:2px dashed #98140b66;display:grid;justify-items:center;gap:.8em;text-align:center}
+.ticket .register{background:#b9110b;color:var(--paper)}
+.footer{padding:5vw 0;gap:2em}
+@keyframes arrive{from{opacity:0;translate:0 -20px}}
+@keyframes travel{to{transform:translateX(-100%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes twinkle{50%{transform:scale(.7) rotate(45deg);opacity:.65}}
+@supports(animation-timeline:view()){
+  .lineup li,.gift,.info details,.ticket{animation:arrive linear backwards;animation-timeline:view();animation-range:entry 0% entry 80%}
+}
+@media(max-width:950px){
+  .buy{gap:1em;font-size:14px}
+  .bill time{font-size:3cqw}
+  .register{gap:.8em;padding:1em 1.2em}
+}
+@media(min-width:761px) and (max-width:1150px){
+  .buy{padding-left:13%}
+  .buy small{max-width:16ch}
+}
+@media(max-width:760px){
+  .nav nav{display:none}
+  .hero{flex-direction:column;padding:34px 0 0}
+  .bill{width:100%;max-width:490px;margin:auto}
+  .bill time{font-size:clamp(23px,6.5cqw,33px);margin:4% 0 5%}
+  .eyebrow{gap:1em;font-size:11px}
+  .dj{position:relative;left:auto;width:110%;max-width:530px;margin:10px 0 -8px;order:2;align-self:center}
+  .buy{gap:1.4em}
+  .buy small{max-width:16ch}
+  .lineup,.info,.santa{grid-template-columns:1fr;gap:32px;padding:68px 0}
+  .lineup>div{position:relative}
+  .lineup h2{font-size:14vw;margin-bottom:0}
+  .kicker{font-size:10px;letter-spacing:.12em}
+  .disc{position:absolute;width:26%;right:0;bottom:0;margin:0}
+  .gift{width:min(54%,235px)}
+  .ticket{flex-direction:column;text-align:center;padding:1em}
+  .ticket>div:last-child{border:0;border-top:2px dashed #98140b66;width:100%;padding-top:1.5em}
+  .footer{flex-direction:column;gap:16px;padding:50px 0}
+}
+@media(max-width:360px){
+  .buy{gap:12px}
+  .buy .register{padding:1em;gap:.55em}
+  .ticket .kicker{letter-spacing:.05em}
+}
+@media(prefers-reduced-motion:reduce){
+  .page *{animation:none!important;transition:none!important}
+  .tape div{flex-wrap:wrap;max-width:100%}
+  .tape div+div{display:none}
+  .tape span{font-size:15px;line-height:2}
+  .tape span:after{margin:0 .45em}
+}
