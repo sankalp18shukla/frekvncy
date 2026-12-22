@@ -114,7 +114,7 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
       {offers.map(o=><label key={o.id}>
         <input type="radio" name="offer" value={o.id} checked={offer.id===o.id} onChange={()=>{select(o);reset();}}/>
         <span>{o.name}<small>{o.guests} {o.guests===1?"guest":"guests"}{o.description && " · "+o.description}</small>
-          {o.id==="tier_sleigh" && o.name==="Early Bird" && <small className={s.availability}>Limited-time price</small>}
+          {o.id==="tier_sleigh" && o.name==="Early Bird" && <small className={s.availability}>Only 4 Early Birds left</small>}
         </span>
         <b>{inr(o.price)}</b>
       </label>)}
