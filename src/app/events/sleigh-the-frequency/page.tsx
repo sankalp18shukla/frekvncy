@@ -1,3 +1,4 @@
+import { EventCard, EventLink } from "@/components/OtherEvent";
 import type { Metadata, Viewport } from "next";
 import Wordmark from "@/components/Wordmark";
 import Registration from "./Registration";
@@ -6,7 +7,6 @@ import { getEventBySlug, isUpcoming } from "@/lib/events";
 import { previewOnly, sleighSlug } from "@/lib/launch";
 import { inr, site } from "@/lib/format";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { whatsapp } from "@/lib/trip";
 import s from "./sleigh.module.css";
 
@@ -58,6 +58,7 @@ export default async function Christmas() {
     <header className={s.nav}>
       <a className={s.brand} href="#top"><Wordmark /></a>
       <nav aria-label="Christmas event"><a href="#lineup">Lineup</a><a href="#santa">Secret Santa</a><a href="#info">FAQs</a></nav>
+      <EventLink event="road" />
       <Register short />
     </header>
     <section className={s.hero}>
@@ -105,8 +106,8 @@ export default async function Christmas() {
       </div>
       {offers.length ? <Registration offers={offers} /> : <p>Registration is closed.</p>}
     </section>
+    <EventCard event="road" />
     <footer className={s.footer}><a className={s.brand} href="#top"><Wordmark /></a>
-      <Link href="/events/one-for-the-road">One for the Road ↗</Link>
       <a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp · {site.whatsapp}</a>
     </footer>
   </main>;

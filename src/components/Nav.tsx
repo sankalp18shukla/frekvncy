@@ -4,6 +4,7 @@ import { roadPath } from "@/lib/launch";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { EventLink } from "./OtherEvent";
 import Roll from "./Roll";
 import Wordmark from "./Wordmark";
 
@@ -36,6 +37,7 @@ export default function Nav({ cta, roadOnly }: { roadOnly: boolean; cta: { href:
             {open ? "Close" : "Menu"}
           </button>
           <nav onClick={() => setOpen(false)} className={`nav-links${open ? " open" : ""}`} aria-label="Main">
+            {open && path===roadPath && <EventLink event="christmas" />}
             {roadOnly ? <>
               <a href={roadPath + "#the-ride"}>The ride</a>
               <a href={roadPath + "#safety"}>Safety &amp; host</a>
@@ -53,6 +55,7 @@ export default function Nav({ cta, roadOnly }: { roadOnly: boolean; cta: { href:
           <Wordmark />
         </Link>
         <div className="nav-right">
+          {path===roadPath && <EventLink event="christmas" />}
           {cta && (
             <Link className="btn small" href={cta.href}>
               <Roll>{cta.label}</Roll>

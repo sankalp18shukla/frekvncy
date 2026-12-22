@@ -1,3 +1,4 @@
+import { EventCard } from "@/components/OtherEvent";
 import TripChat from "@/components/TripChat";
 import { bookingInfo, chat, itinerary } from "@/lib/trip";
 import { redirect } from "next/navigation";
@@ -380,6 +381,7 @@ export default async function EventPage({ params }: Props) {
           </div>
         </section>
       )}
+      {road && <EventCard event="christmas" />}
     </>
   );
 }

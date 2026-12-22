@@ -240,3 +240,7 @@
   .form .offers small{font-size:.76rem}
   .form fieldset{min-width:0}
 }
+@media(max-width:480px){
+  .nav .brand{width:30vw}
+  .nav .register{font-size:.82rem;padding:1em;gap:.45em}
+}
