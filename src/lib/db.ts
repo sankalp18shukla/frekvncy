@@ -246,7 +246,7 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
 VALUES ('ev_sleigh','sleigh-the-frequency','Sleigh the Frequency','Christmas party','2026-12-25','7 PM onwards','','Shared on WhatsApp after confirmation','Secret Santa, an open mic and a DJ set by Mugdha.','/media/sleigh/poster.webp',1,1)
 ON CONFLICT (id) DO NOTHING`,
       `INSERT INTO tiers (id,event_id,name,description,price,quantity,max_per_booking,sale_ends)
-VALUES ('tier_sleigh','ev_sleigh','Solo Pass','Food and refreshments included',1699,2147483647,1,'2026-12-25T18:30:00.000Z')
+VALUES ('tier_sleigh','ev_sleigh','Early Bird','Food and refreshments included',1099,2147483647,1,'2026-12-25T18:30:00.000Z')
 ON CONFLICT (id) DO NOTHING`,
       `INSERT INTO tiers (id,event_id,name,description,price,quantity,sort,active,max_per_booking,sale_ends)
 VALUES
