@@ -215,7 +215,11 @@
 .form .offers label{display:grid;grid-template-columns:auto 1fr auto;width:100%;gap:14px;padding:15px;border:1px solid #ae503b80;cursor:pointer;align-items:center}
 .form .offers label:has(:checked){background:#fff6e4;border-color:#b4110c;box-shadow:inset 3px 0 #b4110c}
 .offers small{display:block;font-weight:500;color:#7c3529}
-.offers .availability{margin-top:.4em;color:#a81008;font-weight:800}
+.offers .availability{display:flex;align-items:center;gap:.35em;margin-top:.5em;color:#a81008;font-weight:700}
+.availability time{font-size:1.15em;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.035em}
+.hand{transform-origin:12px 12px;animation:clockTick 12s steps(12) infinite}
+@keyframes clockTick{to{transform:rotate(360deg)}}
+.offers label:has(:disabled:not(:checked)){opacity:.65}
 .offers b{font-size:1.15rem}
 .codes,.guest{padding-top:24px}
 .codes>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}

@@ -27,6 +27,6 @@ export function companions(row: {additional_guests?: string | null}): PartyGuest
 }
 
 export type PartyOffer = {
-  id: string; name: string; price: number; guests: number; description: string;
+  id: string; name: string; price: number; guests: number; description: string; saleEnds: string | null;
   coupons: {code: string; label: string}[];
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { policyVersion } from "@/lib/upi";
 import { sleighSlug } from "@/lib/launch";
 import { inr } from "@/lib/format";
@@ -9,6 +9,39 @@ import s from "./sleigh.module.css";
 
 const prefix = (i:number) => i ? "guest"+(i+1)+"_" : "";
 const heading = (i:number) => i===0 ? "Your details" : i===1 ? "Plus one details" : "Guest "+(i+1)+" details";
+
+function EarlyBirdTimer({ends, onExpire}: {ends:string; onExpire:(value:string)=>void}) {
+  const [seconds,setSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    const deadline = Date.parse(ends);
+    if (!Number.isFinite(deadline)) return;
+    let timer: number;
+    function tick() {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSeconds(left);
+      if (left === 0) {
+        onExpire(ends);
+        window.clearInterval(timer);
+      }
+    }
+    timer = window.setInterval(tick, 1000);
+    tick();
+    return () => window.clearInterval(timer);
+  }, [ends, onExpire]);
+
+  if (seconds === null) return null;
+  if (!seconds) return <small className={s.availability}>Early Bird has ended</small>;
+  const time = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
+    .map(n => String(n).padStart(2,"0")).join(":");
+  return <small className={s.availability}>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M12 12l4 2"/>
+      <path className={s.hand} d="M12 12V5"/>
+    </svg>
+    <time role="timer" dateTime={ends}>{time}</time> left
+  </small>;
+}
 
 function GuestFields({index}: {index:number}) {
   const id=prefix(index);
@@ -33,6 +66,8 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
   const form = useRef<HTMLFormElement>(null);
   const request = useRef(0);
   const [offer, select] = useState(offers[0]);
+  const [expiredEnd, setExpiredEnd] = useState("");
+  const expired = (pass:PartyOffer) => pass.id==="tier_sleigh" && pass.saleEnds===expiredEnd;
   const [code,setCode] = useState("");
   const [discount,setDiscount] = useState(0);
   const [checking,setChecking] = useState(false);
@@ -112,9 +147,9 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
     <fieldset className={s.offers} disabled={busy}>
       <legend>Choose your pass</legend>
       {offers.map(o=><label key={o.id}>
-        <input type="radio" name="offer" value={o.id} checked={offer.id===o.id} onChange={()=>{select(o);reset();}}/>
+        <input type="radio" name="offer" disabled={expired(o)} value={o.id} checked={offer.id===o.id} onChange={()=>{select(o);reset();}}/>
         <span>{o.name}<small>{o.guests} {o.guests===1?"guest":"guests"}{o.description && " · "+o.description}</small>
-          {o.id==="tier_sleigh" && o.name==="Early Bird" && <small className={s.availability}>Only 4 Early Birds left</small>}
+          {o.id==="tier_sleigh" && o.name==="Early Bird" && o.saleEnds && <EarlyBirdTimer ends={o.saleEnds} onExpire={setExpiredEnd}/>}
         </span>
         <b>{inr(o.price)}</b>
       </label>)}
@@ -143,6 +178,6 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
       }}>refund and cancellation terms</a>. The team will use these details to verify payment and coordinate entry.</span>
     </label>
     {error && <p role="alert">{error}</p>}
-    <button className={s.register} type="submit" disabled={busy || checking}>{busy?"Please wait…":total?"Continue to payment →":"Submit for review →"}</button>
+    <button className={s.register} type="submit" disabled={busy || checking || expired(offer)}>{expired(offer)?"Early Bird has ended":busy?"Please wait…":total?"Continue to payment →":"Submit for review →"}</button>
   </form>;
 }

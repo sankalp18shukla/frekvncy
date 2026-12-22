@@ -19,7 +19,7 @@ export async function partyOffers(eventId: string): Promise<PartyOffer[]> {
        ORDER BY code`, [eventId,now,now,now]),
   ]);
   return tiers.filter(t=>t.state==="on_sale").map(t=>({
-    id:t.id, name:t.name, description:t.description, price:t.price, guests:t.max_per_booking,
+    id:t.id, name:t.name, description:t.description, price:t.price, guests:t.max_per_booking, saleEnds:t.sale_ends,
     coupons:codes.filter(c=>(!c.tier_id || c.tier_id===t.id) && c.min_qty<=t.max_per_booking)
       .map(c=>({code:c.code,label:couponLabel(c)})),
   }));
