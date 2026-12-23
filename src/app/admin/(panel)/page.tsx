@@ -1,7 +1,7 @@
 import { companions } from "@/lib/sleigh";
 import { draft, advancePerGuest, dueNow } from "@/lib/upi";
 import Link from "next/link";
-import { bookingState, couponStats, listBookings } from "@/lib/admin-data";
+import { bookingState, incompleteLabel, couponStats, listBookings } from "@/lib/admin-data";
 import { isUpcoming, listEvents, tierViews } from "@/lib/events";
 import { dateRange, dateTime, inr } from "@/lib/format";
 import Icon from "./Icon";
@@ -41,7 +41,10 @@ export default async function Overview() {
         <h1>Overview</h1>
         <Link className="b" href="/admin/bookings?status=pending">Review applications <Icon name="arrow" /></Link>
       </div>
-      <Link className="b light" href="/admin/bookings?event=ev_sleigh&status=checkout">Christmas checkouts missing a UTR ↗</Link>
+      <nav className="row" aria-label="Incomplete registrations">
+        <Link className="b light" href="/admin/bookings?status=checkout">Incomplete registrations ↗</Link>
+        {live.map(e=><Link key={e.id} className="b light" href={`/admin/bookings?status=checkout&event=${e.id}`}>{e.title} ↗</Link>)}
+      </nav>
       {focus ? <>
         <section className="adm-hero">
           <img src={focus.cover_image || "/media/bus-road.webp"} alt="" />
@@ -150,7 +153,7 @@ export default async function Overview() {
                       </td>
                       <td className="num">{inr(b.total)}</td>
                       <td>
-                        <span className={`pill ${st}`}>{b.notes===draft && b.status==="pending" ? "No UTR" : st}</span>
+                        <span className={`pill ${st}`}>{incompleteLabel(b) || st}</span>
                       </td>
                     </tr>
                   );

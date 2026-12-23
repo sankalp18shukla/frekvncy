@@ -233,7 +233,7 @@ function init(): { url:string; client: Database; ready: Promise<void> } {
       await client.batch(SCHEMA, "write");
       const pg = /^postgres(ql)?:/.test(url);
       const columns = pg ? [] : (await client.execute("PRAGMA table_info(bookings)")).rows;
-      for (const column of ["additional_guests","guest_age","guest_gender","secret_santa","after_dark","refund_upi","payment_plan", "policy_accepted_at", "policy_version", "advance_verified_at", "advance_receipt", "meals", "pass_token", "refunded_at", "payment_undone_at", "checked_in_at"]) {
+      for (const column of ["draft_upi","draft_utr","additional_guests","guest_age","guest_gender","secret_santa","after_dark","refund_upi","payment_plan", "policy_accepted_at", "policy_version", "advance_verified_at", "advance_receipt", "meals", "pass_token", "refunded_at", "payment_undone_at", "checked_in_at"]) {
         if (!columns.some(c => c.name === column)) {
           await client.execute(`ALTER TABLE bookings ADD COLUMN ${pg ? "IF NOT EXISTS " : ""}${column} TEXT`);
         }

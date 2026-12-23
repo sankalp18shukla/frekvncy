@@ -1,11 +1,11 @@
-import { draft, reported, dueNow } from "@/lib/upi";
+import { draft, payerPattern, reported, dueNow } from "@/lib/upi";
 import ConfirmAction from "./ConfirmAction";
 import GuestContact from "./GuestContact";
 import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
 import { ticketOrigin } from "@/lib/ticket";
 import Link from "next/link";
-import { bookingState, listBookings } from "@/lib/admin-data";
+import { bookingState, incompleteLabel, listBookings } from "@/lib/admin-data";
 import { q } from "@/lib/db";
 import { companions } from "@/lib/sleigh";
 import { listEvents } from "@/lib/events";
@@ -25,6 +25,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
   ]);
   const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
   const backTo = `/admin/bookings${qs ? "?" + qs : ""}`;
+  const currentFilter = filters.status.startsWith("missing-") ? "checkout" : filters.status;
   const paid = rows.filter((r) => r.status === "paid");
 
   return (
@@ -42,6 +43,12 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
       </div>
       <Flash sp={searchParams} />
 
+      <nav className="row" aria-label="Registration filters">
+        {[["", "All registrations"], ["checkout", "Incomplete registrations"], ["pending", "Pending verification"], ["paid", "Confirmed"]].map(([status,label])=>
+          <Link key={status} className={currentFilter===status ? "b sm" : "b light sm"}
+            aria-current={currentFilter===status ? "page" : undefined}
+            href={"/admin/bookings?"+new URLSearchParams({...filters,status})}>{label}</Link>)}
+      </nav>
       <form className="card row" method="get">
         <label className="f" style={{ minWidth: 200, flex: 1 }}>
           Event
@@ -61,7 +68,10 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <option value="review">Profile review</option>
             <option value="paid">Confirmed</option>
             <option value="pending">Pending verification</option>
-            <option value="checkout">Missing UTR</option>
+            <option value="checkout">Incomplete registrations</option>
+            <option value="missing-utr">Missing UTR</option>
+            <option value="missing-upi">Missing UPI ID</option>
+            <option value="missing-both">Missing both</option>
             <option value="expired">Hold ended</option>
             <option value="refunded">Refunded</option>
             <option value="cancelled">Cancelled</option>
@@ -112,7 +122,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
           }
           return <article key={b.id} className="card guest-row">
             <div className="guest-top">
-              <span className={`pill ${st}`}>{incomplete ? "Missing UTR" : ({review:"Profile review",pending:balanceDue ? "Balance due" : reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:b.notes.startsWith(reported) ? "UTR received · hold ended" : "Expired"})[st]}</span>
+              <span className={`pill ${st}`}>{incomplete ? incompleteLabel(b) : ({review:"Profile review",pending:balanceDue ? "Balance due" : reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:b.notes.startsWith(reported) ? "UTR received · hold ended" : "Expired"})[st]}</span>
               <span className="tiny">{b.ref.slice(0,12)} · {dateTime(b.created_at)}</span>
             </div>
             <div className="guest-body">
@@ -136,9 +146,27 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.payment_plan === "deposit" && <p className="tiny">{inr(2000 * b.qty)} advance {b.advance_verified_at ? "verified" : "to check"} · {inr(b.total - 2000 * b.qty)} balance {st === "paid" ? "paid" : "due 26–27 Dec"}</p>}
             {b.advance_receipt && <p className="tiny">Advance · {b.advance_receipt}</p>}
+            {incomplete && <div className="row">
+              <span className="pill pending">Incomplete registration</span>
+              <span>UPI ID · <b>{b.draft_upi || "Missing"}</b></span>
+              <span>UTR · <b>{b.draft_utr || "Missing"}</b></span>
+              {st==="expired" && <span className="tiny">Hold ended</span>}
+            </div>}
             {incomplete && <p className="payment-note">{b.email
-              ? "Payment has not been verified. If they paid, ask the guest to submit their UTR using their original booking link. Do not request a second payment."
+              ? "Unverified. Match the receipt to your bank records and ask the guest to finish their original form. Do not request a second payment."
               : "Guest details were cleared when this checkout expired. Match the reference, time and amount with WhatsApp receipts and bank records."}</p>}
+            {incomplete && b.email && <details className="reconcile">
+              <summary>Record payment details from a receipt</summary>
+              <form action={bookingAction} className="grid">
+                <input type="hidden" name="op" value="record-receipt" />
+                <input type="hidden" name="id" value={b.id} />
+                <input type="hidden" name="lookup" value={b.ref.slice(0,12)} />
+                <label className="f">Payer UPI ID<input name="payerId" defaultValue={b.draft_upi ?? ""} required maxLength={100} pattern={payerPattern} /></label>
+                <label className="f">12-digit UTR<input name="utr" defaultValue={b.draft_utr ?? ""} required inputMode="numeric" pattern="[0-9]{12}" maxLength={12} /></label>
+                <label><input type="checkbox" name="checked" value="1" required /> I matched this receipt and amount to the bank transaction.</label>
+                <button className="b light sm" type="submit">Save for review</button>
+              </form>
+            </details>}
             {!incomplete && b.notes && <p className="tiny">{b.notes}</p>}
             {!incomplete && st === "pending" && <p className="payment-note">{b.refund_upi ? "Check Instagram and the WhatsApp screenshot. Match the amount and UTR against your bank records before confirming." : "Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming."}</p>}
             {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
@@ -149,7 +177,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
               {st === "paid" && <a className="b sm" download href={`/api/admin/passes/${token}`}>Download QR pass ↓</a>}
               {st === "paid" && <a className="b light sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>}
               {incomplete && number && <a className="b sm" target="_blank" rel="noopener noreferrer"
-                href={`https://wa.me/${number}?text=${encodeURIComponent("If you already paid for " + b.event_title + ", please don’t pay again. Submit your UTR here or send us your receipt. " + ticketOrigin + "/booking/" + b.ref)}`}>Follow up on WhatsApp ↗</a>}
+                href={`https://wa.me/${number}?text=${encodeURIComponent("If you already paid for " + b.event_title + ", please don’t pay again. Your registration is incomplete (" + incompleteLabel(b) + "). Please finish the payment form here or send us your receipt. " + ticketOrigin + "/booking/" + b.ref)}`}>Follow up on WhatsApp ↗</a>}
               {!incomplete && number && (st === "pending" || st === "paid") &&
                 <a className="b sm" href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
                   {st === "paid" ? "Share pass on WhatsApp ↗" : balanceDue ? "Send balance link ↗" : reviewing ? "Request receipt on WhatsApp ↗" : "Contact guest ↗"}

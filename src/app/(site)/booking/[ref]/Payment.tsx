@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { whatsapp } from "@/lib/trip";
 import { dateTime, inr } from "@/lib/format";
 import { reportPayment } from "@/lib/bookings";
-import { dueNow, draft, payee, payerPattern, paymentUri, upiId } from "@/lib/upi";
+import { dueNow, draft, payee, paymentUri, upiId } from "@/lib/upi";
 import type { BookingRow } from "@/lib/types";
+import PaymentDetails from "./PaymentDetails";
 import PaymentWindow from "./PaymentWindow";
 
 async function submitPayment(ref: string, form: FormData) {
@@ -25,7 +26,7 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
   const reviewing = b.notes !== draft && !(balance && !b.notes);
   const expired = !b.hold_until || Date.parse(b.hold_until) <= Date.now();
   const sleigh = b.event_id === "ev_sleigh";
-  const canReport = sleigh && !!b.email && b.notes === draft;
+  const canReport = !!b.email && b.notes === draft;
   const uri = paymentUri(dueNow(b), sleigh ? "STF Party " + b.name.slice(0, 38) : reference);
   const receipt = whatsapp + "?text=" + encodeURIComponent("Here is my screenshot for Sleigh the Frequency. STF Party · " + reference);
   const qr = !expired && !reviewing ? await QRCode.toDataURL(uri, { width: 560, margin: 4 }) : null;
@@ -63,15 +64,9 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
               <small>Attach the payment screenshot in WhatsApp, then return here to finish.</small>
               <label className="upi-confirm"><input type="checkbox" name="screenshot" value="sent" required /> I’ve sent the payment screenshot</label>
             </>}
-            <label htmlFor="payerId">{sleigh ? "Your UPI ID for refunds" : "Your UPI ID"}</label>
-            <input id="payerId" name="payerId" type="text" placeholder="name@bank" autoCapitalize="none"
-              autoComplete="off" spellCheck={false} required pattern={payerPattern} maxLength={100}
-              title="Enter your UPI ID, such as name@bank" aria-describedby="payer-hint" />
-            <small id="payer-hint">{sleigh ? "Use your own UPI ID for any refund." : "Use the ID you paid from."} Never enter your UPI PIN.</small>
-            <label htmlFor="utr">12-digit UPI transaction reference (UTR)</label>
-            <input id="utr" name="utr" type="text" inputMode="numeric" placeholder="12-digit UTR" autoComplete="off" required pattern="[0-9]{12}" maxLength={12} />
+            <PaymentDetails booking={b.ref} upi={b.draft_upi} utr={b.draft_utr} sleigh={sleigh} />
             <label className="upi-confirm"><input type="checkbox" name="paid" value="yes" required /> I’ve paid {amount} to {payee}</label>
-            {invalid && <p role="alert">{invalid === "expired" ? "We couldn’t save this payment. Don’t pay again. Contact us with your receipt." : invalid === "screenshot" ? "Confirm that you sent the screenshot." : invalid === "payer" ? (sleigh ? "Enter your own refund UPI ID." : "Enter the sender’s UPI ID from your payment receipt.") : invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
+            {invalid && <p role="alert">{invalid === "expired" ? "We couldn’t save this payment. Don’t pay again. Contact us with your receipt." : invalid === "screenshot" ? "Confirm that you sent the screenshot." : invalid === "payer" ? (sleigh ? "Enter the UPI ID you paid from." : "Enter the sender’s UPI ID from your payment receipt.") : invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
             <button className="btn" type="submit">Submit for verification</button>
           </form>
           <p>Your entry pass is issued only after full payment and profile verification. Keep this page open or save the link to check your status.</p>

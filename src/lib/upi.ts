@@ -2,6 +2,9 @@ export const upiId = "mugdharoy2291@oksbi";
 export const payerPattern = String.raw`[a-zA-Z0-9][a-zA-Z0-9._\-]*@[a-zA-Z0-9][a-zA-Z0-9.\-]*`;
 export const payee = "Mugdha Roy";
 export const draft = "UPI checkout in progress";
+export const validPayer = (value: string) => value.length <= 100 &&
+  new RegExp(`^${payerPattern}$`).test(value) && value.toLowerCase() !== upiId;
+export const validUtr = (value: string) => /^[0-9]{12}$/.test(value) && !/^(.)\1+$/.test(value);
 export const reported = "UPI reference • ";
 
 export function paymentUri(total: number, reference: string) {

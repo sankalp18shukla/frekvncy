@@ -1,10 +1,11 @@
 "use server";
 
+import { draft } from "@/lib/upi";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { endSession, requireAdmin } from "@/lib/auth";
-import { confirmAdvance, approveProfile, makeRef, markPaid, reversePayment } from "@/lib/bookings";
+import { reportPayment, confirmAdvance, approveProfile, makeRef, markPaid, reversePayment } from "@/lib/bookings";
 import { ensurePhotos, slots, validPhoto } from "@/lib/photos";
 import { db, newId, q1, run } from "@/lib/db";
 import { normCode } from "@/lib/pricing";
@@ -209,6 +210,15 @@ export async function bookingAction(f: FormData) {
   }
   const target = "/admin/bookings?q=" + encodeURIComponent(str(f, "lookup"));
   const version = str(f, "version");
+  if (op === "record-receipt") {
+    if (!bool(f, "checked")) back(target, "Verify the receipt first.", true);
+    const row = await q1<{ref:string}>("SELECT ref FROM bookings WHERE id=? AND status='pending' AND notes=? AND email<>''", [id, draft]);
+    if (!row) back(target, "This checkout is no longer incomplete.", true);
+    const error = await reportPayment(row.ref, str(f,"payerId"), str(f,"utr"), true, "admin");
+    if (error) back(target, error === "duplicate" ? "That UTR was already submitted." :
+      error === "expired" ? "Checkout changed. Refresh and review." : "Check the payer UPI ID and 12-digit UTR.", true);
+    back(target, "Receipt recorded. Review the registration before issuing an entry pass.");
+  }
   if (op === "advance") {
     if (!await confirmAdvance(id, version)) back(to, "This advance is no longer available to confirm.", true);
     back(target, "Advance confirmed. Send the guest their private balance link.");

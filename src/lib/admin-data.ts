@@ -35,16 +35,18 @@ export async function couponStats(where = "1=1", args: (string | number)[] = [])
 export type BookingListRow = BookingRow & { event_title: string; tier_name: string };
 
 export async function listBookings(f: { event?: string; status?: string; q?: string; limit?: number }): Promise<BookingListRow[]> {
-  const where: string[] = ["(b.notes <> ? OR b.event_id='ev_sleigh')"];
-  const args: (string | number)[] = [draft];
+  const where: string[] = [];
+  const args: (string | number)[] = [];
   const now = new Date().toISOString();
   if (f.event) {
     where.push("b.event_id = ?");
     args.push(f.event);
   }
-  if (f.status === "checkout") {
+  if (["checkout","missing-utr","missing-upi","missing-both"].includes(f.status ?? "")) {
     where.push("b.notes = ? AND b.status = 'pending'");
     args.push(draft);
+    if (f.status === "missing-utr" || f.status === "missing-both") where.push("b.draft_utr IS NULL");
+    if (f.status === "missing-upi" || f.status === "missing-both") where.push("b.draft_upi IS NULL");
   } else if (f.status === "refunded" || f.status === "review" || f.status === "paid" || f.status === "cancelled") {
     where.push("b.status = ?");
     args.push(f.status);
@@ -56,9 +58,9 @@ export async function listBookings(f: { event?: string; status?: string; q?: str
     args.push(now);
   }
   if (f.q) {
-    where.push("(b.name LIKE ? OR b.email LIKE ? OR b.phone LIKE ? OR b.ref LIKE ? OR b.coupon_code LIKE ? OR b.instagram LIKE ? OR b.notes LIKE ? OR b.advance_receipt LIKE ? OR b.additional_guests LIKE ? OR b.refund_upi LIKE ?)");
+    where.push("(b.name LIKE ? OR b.email LIKE ? OR b.phone LIKE ? OR b.ref LIKE ? OR b.coupon_code LIKE ? OR b.instagram LIKE ? OR b.notes LIKE ? OR b.advance_receipt LIKE ? OR b.additional_guests LIKE ? OR b.refund_upi LIKE ? OR b.draft_upi LIKE ? OR b.draft_utr LIKE ?)");
     const like = `%${f.q}%`;
-    args.push(like, like, like, like, like, like, like, like, like, like);
+    args.push(like, like, like, like, like, like, like, like, like, like, like, like);
   }
   return q<BookingListRow>(
     `SELECT b.*, e.title AS event_title, t.name AS tier_name
@@ -68,6 +70,14 @@ export async function listBookings(f: { event?: string; status?: string; q?: str
       LIMIT ${Math.min(2000, f.limit ?? 500)}`,
     args,
   );
+}
+
+export function incompleteLabel(b: BookingRow) {
+  if (b.status !== "pending" || b.notes !== draft) return "";
+  if (!b.draft_upi && !b.draft_utr) return "Missing UPI ID and UTR";
+  if (!b.draft_upi) return "Missing UPI ID";
+  if (!b.draft_utr) return "Missing UTR";
+  return "Details saved · not submitted";
 }
 
 export function bookingState(b: Pick<BookingRow, "status" | "hold_until">): "review" | "paid" | "pending" | "expired" | "refunded" | "cancelled" {

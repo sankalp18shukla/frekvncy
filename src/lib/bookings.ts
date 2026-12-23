@@ -1,4 +1,4 @@
-import { balanceDeadline, policyVersion, draft, payerPattern, reported, upiId } from "./upi";
+import { balanceDeadline, policyVersion, draft, validPayer, validUtr, reported } from "./upi";
 import { partyGuest, type PartyGuest } from "./sleigh";
 import { sleighSlug } from "./launch";
 import { randomBytes } from "node:crypto";
@@ -82,12 +82,7 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   const client = await db();
   const tx = await client.transaction("write");
   try {
-    // A checkout holds capacity but is not a submitted registration.
-    await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', additional_guests=NULL, guest_age=NULL, guest_gender=NULL, secret_santa=NULL, after_dark=NULL, coupon_id=NULL, coupon_code=NULL
-      WHERE notes = ? AND status = 'pending' AND hold_until <= ? AND email <> ''
-        AND (event_id <> 'ev_sleigh' OR hold_until <= ?)`,
-      // Keep Christmas contact details for seven days to reconcile manual transfers.
-      args: [draft, new Date().toISOString(), new Date(Date.now()-7*86400000).toISOString()] });
+    // Expiring the inventory hold must not delete guest or reconciliation data.
     const qt = await quote(
       { eventId: event.id, tierId: input.tierId, qty: input.qty, code: input.code, email, phone },
       tx,
@@ -201,29 +196,34 @@ export async function reversePayment(id: string, token: string, operation: "undo
 }
 
 // A UTR is a guest claim. Only admin confirmation issues the entry pass.
-export async function reportPayment(ref: string, payerId: string, utr: string, screenshotSent = false) {
-  if (payerId.length > 100 || !new RegExp(`^${payerPattern}$`).test(payerId) || payerId.toLowerCase() === upiId) {
+export async function reportPayment(ref: string, payerId: string, utr: string, screenshotSent = false, source: "guest" | "admin" = "guest") {
+  if (!validPayer(payerId)) {
     return "payer";
   }
-  if (!/^[0-9]{12}$/.test(utr) || /^(.)\1+$/.test(utr)) return "invalid";
+  if (!validUtr(utr)) return "invalid";
   const tx = await (await db()).transaction("write");
   try {
     // Older receipts stored just the reference. Match both formats regardless of payer.
     const key = reported + utr;
     const record = (await tx.execute({sql:"SELECT * FROM bookings WHERE ref = ?",args:[ref]})).rows[0] as unknown as BookingRow | undefined;
     const sleigh = record?.event_id === "ev_sleigh";
+    if (source === "admin" && record?.notes !== draft) {
+      await tx.rollback();
+      return "expired";
+    }
     if (sleigh && !screenshotSent) {
       await tx.rollback();
       return "screenshot";
     }
-    const note = key + (sleigh ? " · Screenshot marked sent on WhatsApp" : " · Payer UPI ID " + payerId);
+    const note = key + (sleigh ? (source === "guest" ? " · Screenshot marked sent on WhatsApp" : "") : " · Payer UPI ID " + payerId)
+      + (source === "admin" ? " · Receipt recorded by admin" : "");
     const other = await tx.execute({ sql: "SELECT 1 FROM bookings WHERE (notes = ? OR notes LIKE ? OR advance_receipt LIKE ?) LIMIT 1", args: [key, key + " · %", key + " · %"] });
     if (other.rows.length) {
       await tx.rollback();
       return "duplicate";
     }
     const now = new Date();
-    const late = sleigh && record?.notes === draft && record.status === "pending" &&
+    const late = record?.notes === draft && record.status === "pending" &&
       !!record.email && !!record.hold_until && record.hold_until <= now.toISOString();
     let hold = new Date(now.getTime() + 86400000).toISOString();
     if (late) {
@@ -235,9 +235,9 @@ export async function reportPayment(ref: string, payerId: string, utr: string, s
         hold = record.hold_until!;
     }
     const saved = await tx.execute({
-      sql: `UPDATE bookings SET notes = ?, refund_upi = ?, hold_until = ?, created_at = ?
+      sql: `UPDATE bookings SET draft_upi=NULL, draft_utr=NULL, notes = ?, refund_upi = ?, hold_until = ?, created_at = ?
         WHERE ref = ? AND status = 'pending' AND payment_method = 'manual'
-          AND (hold_until > ? OR (event_id='ev_sleigh' AND email<>'' AND notes=?))
+          AND (hold_until > ? OR (email<>'' AND notes=?))
           AND (notes = ? OR (advance_verified_at IS NOT NULL AND notes = '')) RETURNING id`,
       args: [note, sleigh ? payerId : null, hold, now.toISOString(), ref, now.toISOString(), draft, draft],
     });

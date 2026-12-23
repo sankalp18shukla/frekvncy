@@ -109,6 +109,8 @@ export interface BookingRow {
   guest_gender: string | null;
   secret_santa: string | null;
   after_dark: string | null;
+  draft_upi: string | null;
+  draft_utr: string | null;
   refund_upi: string | null;
   meals: string | null;
   notes: string;

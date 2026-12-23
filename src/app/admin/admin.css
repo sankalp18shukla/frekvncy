@@ -259,3 +259,10 @@
 .adm .booking-confirm p { color:var(--soft); line-height:1.65; margin:12px 0 24px; overflow-wrap:anywhere }
 .adm .booking-confirm .row { justify-content:flex-end; gap:10px }
 .adm .b:disabled { opacity:.6; cursor:wait }
+
+.adm nav.row[aria-label] { margin-bottom:16px; gap:8px }
+.adm .guest-row .row { overflow-wrap:anywhere; margin:12px 0 }
+.adm .guest-row .pill { text-transform:none }
+.adm .reconcile { margin:16px 0 }
+.adm .reconcile summary { cursor:pointer; font-weight:600 }
+.adm .reconcile form { margin-top:14px; max-width:540px }
