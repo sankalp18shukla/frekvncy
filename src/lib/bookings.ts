@@ -84,8 +84,10 @@ export async function createBooking(input: BookingInput): Promise<CreateResult> 
   try {
     // A checkout holds capacity but is not a submitted registration.
     await tx.execute({ sql: `UPDATE bookings SET name='', email='', phone='', instagram='', city='', meals='', additional_guests=NULL, guest_age=NULL, guest_gender=NULL, secret_santa=NULL, after_dark=NULL, coupon_id=NULL, coupon_code=NULL
-      WHERE notes = ? AND status = 'pending' AND hold_until <= ? AND email <> ''`,
-      args: [draft, new Date().toISOString()] });
+      WHERE notes = ? AND status = 'pending' AND hold_until <= ? AND email <> ''
+        AND (event_id <> 'ev_sleigh' OR hold_until <= ?)`,
+      // Keep Christmas contact details for seven days to reconcile manual transfers.
+      args: [draft, new Date().toISOString(), new Date(Date.now()-7*86400000).toISOString()] });
     const qt = await quote(
       { eventId: event.id, tierId: input.tierId, qty: input.qty, code: input.code, email, phone },
       tx,
@@ -133,7 +135,7 @@ export async function approveProfile(id: string, renew = false) {
   try {
     const result = await tx.execute({ sql: "SELECT * FROM bookings WHERE id = ?", args: [id] });
     const b = result.rows[0] as unknown as BookingRow | undefined;
-    if (!b || b.status !== (renew ? "pending" : "review")) {
+    if (!b || (b.notes === draft && !b.email) || b.status !== (renew ? "pending" : "review")) {
       await tx.rollback();
       return "This application has already changed. Refresh to see its status.";
     }
@@ -208,7 +210,7 @@ export async function reportPayment(ref: string, payerId: string, utr: string, s
   try {
     // Older receipts stored just the reference. Match both formats regardless of payer.
     const key = reported + utr;
-    const record = (await tx.execute({sql:"SELECT event_id FROM bookings WHERE ref = ?",args:[ref]})).rows[0];
+    const record = (await tx.execute({sql:"SELECT * FROM bookings WHERE ref = ?",args:[ref]})).rows[0] as unknown as BookingRow | undefined;
     const sleigh = record?.event_id === "ev_sleigh";
     if (sleigh && !screenshotSent) {
       await tx.rollback();
@@ -221,12 +223,28 @@ export async function reportPayment(ref: string, payerId: string, utr: string, s
       return "duplicate";
     }
     const now = new Date();
-    await tx.execute({
+    const late = sleigh && record?.notes === draft && record.status === "pending" &&
+      !!record.email && !!record.hold_until && record.hold_until <= now.toISOString();
+    let hold = new Date(now.getTime() + 86400000).toISOString();
+    if (late) {
+      // Accept the evidence even when capacity or price changed, but never silently
+      // reserve expired inventory. The team can reconcile that receipt manually.
+      const qt = await quote({eventId:record.event_id, tierId:record.tier_id, qty:record.qty,
+        email:record.email, phone:record.phone, code:record.coupon_code || ""}, tx);
+      if (!qt.ok || qt.couponError || qt.total !== record.total || (qt.coupon?.id ?? null) !== record.coupon_id)
+        hold = record.hold_until!;
+    }
+    const saved = await tx.execute({
       sql: `UPDATE bookings SET notes = ?, refund_upi = ?, hold_until = ?, created_at = ?
         WHERE ref = ? AND status = 'pending' AND payment_method = 'manual'
-          AND hold_until > ? AND (notes = ? OR (advance_verified_at IS NOT NULL AND notes = ''))`,
-      args: [note, sleigh ? payerId : null, new Date(now.getTime() + 86400000).toISOString(), now.toISOString(), ref, now.toISOString(), draft],
+          AND (hold_until > ? OR (event_id='ev_sleigh' AND email<>'' AND notes=?))
+          AND (notes = ? OR (advance_verified_at IS NOT NULL AND notes = '')) RETURNING id`,
+      args: [note, sleigh ? payerId : null, hold, now.toISOString(), ref, now.toISOString(), draft, draft],
     });
+    if (!saved.rows.length) {
+      await tx.rollback();
+      return "expired";
+    }
     await tx.commit();
     return null;
   } catch (error) {

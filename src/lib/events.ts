@@ -76,8 +76,8 @@ export async function tierViews(eventId: string, exec?: Exec): Promise<TierView[
     if (!t.active) state = "paused";
     else if (remaining <= 0) state = "sold_out";
     else if (t.sale_starts && t.sale_starts > now) state = "not_started";
-    else if (t.sale_ends && t.sale_ends < now) state = "ended";
-    else if (t.waits_for_previous && views.some((v) => v.state === "on_sale")) state = "waiting";
+    else if (t.sale_ends && t.sale_ends <= now) state = "ended";
+    else if (t.waits_for_previous && views.some((v) => v.state === "on_sale" && (eventId !== "ev_sleigh" || v.max_per_booking === t.max_per_booking))) state = "waiting";
     views.push({ ...t, ...c, remaining, state });
   }
   return views;

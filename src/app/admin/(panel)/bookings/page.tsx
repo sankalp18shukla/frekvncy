@@ -1,4 +1,4 @@
-import { reported, dueNow } from "@/lib/upi";
+import { draft, reported, dueNow } from "@/lib/upi";
 import ConfirmAction from "./ConfirmAction";
 import GuestContact from "./GuestContact";
 import { profileLink, whatsappNumber, mealLabel } from "@/lib/application";
@@ -61,6 +61,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <option value="review">Profile review</option>
             <option value="paid">Confirmed</option>
             <option value="pending">Pending verification</option>
+            <option value="checkout">Missing UTR</option>
             <option value="expired">Hold ended</option>
             <option value="refunded">Refunded</option>
             <option value="cancelled">Cancelled</option>
@@ -84,6 +85,7 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
         {rows.length === 0 && <div className="card muted">No matching bookings. Try a different filter.</div>}
         {rows.map(b => {
           const st = bookingState(b);
+          const incomplete = b.notes===draft && b.status==="pending";
           const reviewing = st === "pending" && b.notes.startsWith(reported);
           const advance = b.payment_plan === "deposit" && !b.advance_verified_at;
           const balanceDue = !!b.advance_verified_at && !b.notes && st === "pending";
@@ -110,11 +112,11 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
           }
           return <article key={b.id} className="card guest-row">
             <div className="guest-top">
-              <span className={`pill ${st}`}>{({review:"Profile review",pending:balanceDue ? "Balance due" : reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:"Expired"})[st]}</span>
+              <span className={`pill ${st}`}>{incomplete ? "Missing UTR" : ({review:"Profile review",pending:balanceDue ? "Balance due" : reviewing ? "Payment under review" : "Pending verification",paid:"Confirmed",refunded:"Refunded",cancelled:"Closed",expired:b.notes.startsWith(reported) ? "UTR received · hold ended" : "Expired"})[st]}</span>
               <span className="tiny">{b.ref.slice(0,12)} · {dateTime(b.created_at)}</span>
             </div>
             <div className="guest-body">
-              <div><b>{b.name}</b>
+              <div><b>{b.name || "Guest details unavailable"}</b>
                 <div className="tiny">{b.email}</div>
                 <div className="tiny">{b.phone} {b.city && " · " + b.city}</div>
               </div>
@@ -134,21 +136,26 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
             <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.payment_plan === "deposit" && <p className="tiny">{inr(2000 * b.qty)} advance {b.advance_verified_at ? "verified" : "to check"} · {inr(b.total - 2000 * b.qty)} balance {st === "paid" ? "paid" : "due 26–27 Dec"}</p>}
             {b.advance_receipt && <p className="tiny">Advance · {b.advance_receipt}</p>}
-            {b.notes && <p className="tiny">{b.notes}</p>}
-            {st === "pending" && <p className="payment-note">{b.refund_upi ? "Check Instagram and the WhatsApp screenshot. Match the amount and UTR against your bank records before confirming." : "Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming."}</p>}
+            {incomplete && <p className="payment-note">{b.email
+              ? "Payment has not been verified. If they paid, ask the guest to submit their UTR using their original booking link. Do not request a second payment."
+              : "Guest details were cleared when this checkout expired. Match the reference, time and amount with WhatsApp receipts and bank records."}</p>}
+            {!incomplete && b.notes && <p className="tiny">{b.notes}</p>}
+            {!incomplete && st === "pending" && <p className="payment-note">{b.refund_upi ? "Check Instagram and the WhatsApp screenshot. Match the amount and UTR against your bank records before confirming." : "Review the profile and match the amount, payer UPI ID and UTR against your bank records before confirming."}</p>}
             {b.refunded_at && <p className="tiny">Full refund recorded {dateTime(b.refunded_at)} IST · Entry revoked</p>}
             {b.payment_undone_at && <p className="tiny">Last approval undone {dateTime(b.payment_undone_at)} IST</p>}
             {b.checked_in_at && <p className="tiny">Checked in {dateTime(b.checked_in_at)} IST</p>}
-            {st !== "cancelled" && st !== "refunded" && <div className="actions">
+            {st !== "cancelled" && st !== "refunded" && (!incomplete || b.email) && <div className="actions">
               {st === "review" && action("approve", "Approve profile")}
               {st === "paid" && <a className="b sm" download href={`/api/admin/passes/${token}`}>Download QR pass ↓</a>}
               {st === "paid" && <a className="b light sm" href={`/booking/${b.ref}`} target="_blank" rel="noopener">View QR pass</a>}
-              {number && (st === "pending" || st === "paid") &&
+              {incomplete && number && <a className="b sm" target="_blank" rel="noopener noreferrer"
+                href={`https://wa.me/${number}?text=${encodeURIComponent("If you already paid for " + b.event_title + ", please don’t pay again. Submit your UTR here or send us your receipt. " + ticketOrigin + "/booking/" + b.ref)}`}>Follow up on WhatsApp ↗</a>}
+              {!incomplete && number && (st === "pending" || st === "paid") &&
                 <a className="b sm" href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
                   {st === "paid" ? "Share pass on WhatsApp ↗" : balanceDue ? "Send balance link ↗" : reviewing ? "Request receipt on WhatsApp ↗" : "Contact guest ↗"}
                 </a>}
               {advance && reviewing && action("advance", "Confirm advance", "light", "Verify the profile and receipt of " + inr(dueNow(b)) + ". This reserves the seat without issuing a pass.")}
-              {st === "pending" && !advance && !balanceDue && action("paid", "Confirm payment & issue QR", "light", b.event_id === "ev_sleigh" ? "Confirm the profile, payment screenshot and UTR against the payment received. This issues the entry pass." : "Confirm the profile and government ID are approved and the full payment has arrived for this booking. This issues the entry pass.")}
+              {!incomplete && st === "pending" && !advance && !balanceDue && action("paid", "Confirm payment & issue QR", "light", b.event_id === "ev_sleigh" ? "Confirm the profile, payment screenshot and UTR against the payment received. This issues the entry pass." : "Confirm the profile and government ID are approved and the full payment has arrived for this booking. This issues the entry pass.")}
               {(st === "pending" || st === "expired") && action("extend", "Renew 24h hold", "light")}
               {st === "paid" && b.total > 0 ? <>
                 {!b.checked_in_at && (b.payment_method === "manual" || b.payment_method === "offline") &&

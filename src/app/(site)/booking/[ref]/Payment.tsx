@@ -25,6 +25,7 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
   const reviewing = b.notes !== draft && !(balance && !b.notes);
   const expired = !b.hold_until || Date.parse(b.hold_until) <= Date.now();
   const sleigh = b.event_id === "ev_sleigh";
+  const canReport = sleigh && !!b.email && b.notes === draft;
   const uri = paymentUri(dueNow(b), sleigh ? "STF Party " + b.name.slice(0, 38) : reference);
   const receipt = whatsapp + "?text=" + encodeURIComponent("Here is my screenshot for Sleigh the Frequency. STF Party · " + reference);
   const qr = !expired && !reviewing ? await QRCode.toDataURL(uri, { width: 560, margin: 4 }) : null;
@@ -42,17 +43,20 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
       </div>
       <div className="ticket-perf" />
       <div className="ticket-body upi-body">
-        {expired && !reviewing ? <>{help}<a href={`/events/${b.event_slug}#passes`}>Return to passes</a></> :
+        {expired && !reviewing && !canReport ? <>{help}<a href={`/events/${b.event_slug}#passes`}>Return to passes</a></> :
         reviewing ? <>
           {sleigh ? <p>We’ll review your profile and check the payment against your WhatsApp screenshot. Once approved, we’ll send the venue and entry pass on WhatsApp. Please don’t pay again.</p> : <p>Our team will verify your payment and review your profile. We’ll contact you on WhatsApp to verify each guest’s government photo ID. Bring the same original ID for the in-person check before boarding. Please don’t pay again.</p>}
           {advance && <p>Save this private link. Once your advance is verified, return here to pay the balance.</p>}
           <a className="ul" href={`/booking/${b.ref}`}>Refresh status</a>
-        </> : <PaymentWindow until={b.hold_until!}>
+        </> : <>
+          {sleigh && <p><b>After paying, return here and submit your UTR.</b> Sending the WhatsApp screenshot alone does not complete your registration.</p>}
+          <PaymentWindow until={b.hold_until!} proofOnly={canReport} expired={expired}>
           <p>Pay before {dateTime(b.hold_until)} IST. Scan with a UPI app or tap below.</p>
           {sleigh && <p>Include your name and <b>STF Party</b> in the payment note.</p>}
           <img width="220" height="220" src={qr!} alt={`UPI payment of ${amount} to ${payee}`} />
           <p><b>{payee}</b><br />{upiId}</p>
           <a className="btn" href={uri}>Pay {amount} via UPI</a>
+          </PaymentWindow>
           <form action={submitPayment.bind(null, b.ref)}>
             {sleigh && <>
               <a className="ul" href={receipt} target="_blank" rel="noopener noreferrer">Send screenshot on WhatsApp ↗</a>
@@ -67,12 +71,12 @@ export default async function Payment({ b, invalid }: { b: BookingRow & { event_
             <label htmlFor="utr">12-digit UPI transaction reference (UTR)</label>
             <input id="utr" name="utr" type="text" inputMode="numeric" placeholder="12-digit UTR" autoComplete="off" required pattern="[0-9]{12}" maxLength={12} />
             <label className="upi-confirm"><input type="checkbox" name="paid" value="yes" required /> I’ve paid {amount} to {payee}</label>
-            {invalid && <p role="alert">{invalid === "screenshot" ? "Confirm that you sent the screenshot." : invalid === "payer" ? (sleigh ? "Enter your own refund UPI ID." : "Enter the sender’s UPI ID from your payment receipt.") : invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
+            {invalid && <p role="alert">{invalid === "expired" ? "We couldn’t save this payment. Don’t pay again. Contact us with your receipt." : invalid === "screenshot" ? "Confirm that you sent the screenshot." : invalid === "payer" ? (sleigh ? "Enter your own refund UPI ID." : "Enter the sender’s UPI ID from your payment receipt.") : invalid === "duplicate" ? "That reference was already submitted. Contact us if you need help." : "Check your 12-digit UTR and confirm you’ve paid."}</p>}
             <button className="btn" type="submit">Submit for verification</button>
           </form>
           <p>Your entry pass is issued only after full payment and profile verification. Keep this page open or save the link to check your status.</p>
           {help}
-        </PaymentWindow>}
+        </>}
       </div>
     </article>
   </section>;

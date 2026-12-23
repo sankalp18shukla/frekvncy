@@ -1,5 +1,5 @@
 import { companions } from "@/lib/sleigh";
-import { advancePerGuest, dueNow } from "@/lib/upi";
+import { draft, advancePerGuest, dueNow } from "@/lib/upi";
 import Link from "next/link";
 import { bookingState, couponStats, listBookings } from "@/lib/admin-data";
 import { isUpcoming, listEvents, tierViews } from "@/lib/events";
@@ -15,7 +15,7 @@ export default async function Overview() {
   const tiers = focus ? await tierViews(focus.id) : [];
   const bookings = focus ? await listBookings({ event: focus.id, limit: 2000 }) : [];
   const paid = bookings.filter((b) => b.status === "paid");
-  const pending = bookings.filter((b) => bookingState(b) === "pending");
+  const pending = bookings.filter((b) => bookingState(b) === "pending" && b.notes !== draft);
   const revenue = paid.reduce((s, b) => s + b.total, 0);
   const advances = pending.reduce((s, b) => s + (b.advance_verified_at ? advancePerGuest * b.qty : 0), 0);
   const passes = paid.reduce((s, b) => s + b.qty, 0);
@@ -41,6 +41,7 @@ export default async function Overview() {
         <h1>Overview</h1>
         <Link className="b" href="/admin/bookings?status=pending">Review applications <Icon name="arrow" /></Link>
       </div>
+      <Link className="b light" href="/admin/bookings?event=ev_sleigh&status=checkout">Christmas checkouts missing a UTR ↗</Link>
       {focus ? <>
         <section className="adm-hero">
           <img src={focus.cover_image || "/media/bus-road.webp"} alt="" />
@@ -142,14 +143,14 @@ export default async function Overview() {
                   return (
                     <tr key={b.id}>
                       <td>
-                        <b>{b.name}</b>
+                        <b>{b.name || b.ref.slice(0,12)}</b>
                         <div className="tiny">
                           {b.tier_name} · {b.qty} guest(s), {dateTime(b.created_at)}
                         </div>
                       </td>
                       <td className="num">{inr(b.total)}</td>
                       <td>
-                        <span className={`pill ${st}`}>{st}</span>
+                        <span className={`pill ${st}`}>{b.notes===draft && b.status==="pending" ? "No UTR" : st}</span>
                       </td>
                     </tr>
                   );

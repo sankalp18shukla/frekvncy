@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { policyVersion } from "@/lib/upi";
 import { sleighSlug } from "@/lib/launch";
 import { inr } from "@/lib/format";
@@ -65,9 +66,11 @@ function GuestFields({index}: {index:number}) {
 export default function Registration({offers}: {offers:PartyOffer[]}) {
   const form = useRef<HTMLFormElement>(null);
   const request = useRef(0);
-  const [offer, select] = useState(offers[0]);
+  const router = useRouter();
+  const [selected, select] = useState(offers[0]);
+  const offer = offers.find(o=>o.id===selected.id) ?? offers[0];
   const [expiredEnd, setExpiredEnd] = useState("");
-  const expired = (pass:PartyOffer) => pass.id==="tier_sleigh" && pass.saleEnds===expiredEnd;
+  const expired = (pass:PartyOffer) => pass.id==="tier_sleigh_early" && pass.saleEnds===expiredEnd;
   const [code,setCode] = useState("");
   const [discount,setDiscount] = useState(0);
   const [checking,setChecking] = useState(false);
@@ -85,6 +88,16 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
     setError("");
     setDiscount(0);
   }
+  useEffect(() => {
+    if (expiredEnd) router.refresh();
+  }, [expiredEnd,router]);
+  useEffect(() => {
+    if (offer.id !== selected.id || offer.price !== selected.price) {
+      select(offer);
+      reset();
+      setError("Pass availability changed. Check your pass and total before continuing.");
+    }
+  }, [offer,selected]);
   async function apply(value:string) {
     const normalized=value.trim().toUpperCase();
     reset(normalized);
@@ -149,7 +162,7 @@ export default function Registration({offers}: {offers:PartyOffer[]}) {
       {offers.map(o=><label key={o.id}>
         <input type="radio" name="offer" disabled={expired(o)} value={o.id} checked={offer.id===o.id} onChange={()=>{select(o);reset();}}/>
         <span>{o.name}<small>{o.guests} {o.guests===1?"guest":"guests"}{o.description && " · "+o.description}</small>
-          {o.id==="tier_sleigh" && o.name==="Early Bird" && o.saleEnds && <EarlyBirdTimer ends={o.saleEnds} onExpire={setExpiredEnd}/>}
+          {o.id==="tier_sleigh_early" && o.saleEnds && <EarlyBirdTimer ends={o.saleEnds} onExpire={setExpiredEnd}/>}
         </span>
         <b>{inr(o.price)}</b>
       </label>)}
