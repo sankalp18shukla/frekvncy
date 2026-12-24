@@ -14,7 +14,9 @@ export interface CouponStat extends CouponRow {
 
 export async function couponStats(where = "1=1", args: (string | number)[] = []): Promise<CouponStat[]> {
   const now = new Date().toISOString();
-  return q<CouponStat>(
+  // PostgreSQL SUM(integer) returns bigint, which the driver sends as text.
+  type Aggregate = "paid_bookings" | "paid_passes" | "pending_bookings" | "revenue" | "discount_given";
+  const rows = await q<Omit<CouponStat, Aggregate> & Record<Aggregate, number | string>>(
     `SELECT c.*, e.title AS event_title, t.name AS tier_name,
         COALESCE(SUM(CASE WHEN b.status = 'paid' THEN 1 ELSE 0 END), 0) AS paid_bookings,
         COALESCE(SUM(CASE WHEN b.status = 'paid' THEN b.qty ELSE 0 END), 0) AS paid_passes,
@@ -30,6 +32,14 @@ export async function couponStats(where = "1=1", args: (string | number)[] = [])
       ORDER BY c.active DESC, paid_bookings DESC, c.created_at DESC`,
     [now, draft, ...args],
   );
+  return rows.map(row => ({
+    ...row,
+    paid_bookings: Number(row.paid_bookings),
+    paid_passes: Number(row.paid_passes),
+    pending_bookings: Number(row.pending_bookings),
+    revenue: Number(row.revenue),
+    discount_given: Number(row.discount_given),
+  }));
 }
 
 export type BookingListRow = BookingRow & { event_title: string; tier_name: string };

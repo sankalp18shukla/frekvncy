@@ -157,7 +157,8 @@
 .guest-body { align-items:start; display:grid; grid-template-columns:1.35fr 1fr .65fr; overflow-wrap:anywhere }
 .guest-body b { display:block; font-size:16px; margin-bottom:4px }
 .guest-contact { display:flex; flex-wrap:wrap; gap:8px }
-.guest-contact:not(:last-child) { margin-bottom:16px }
+.guest-row .guest-contact { gap:10px; margin-block:12px 18px }
+.guest-companion { border-top:1px solid var(--line); padding-top:18px; overflow-wrap:anywhere }
 .adm .guest-contact .b { min-height:40px; padding:9px 13px; gap:8px }
 .adm .guest-contact .chat { color:#13694a; background:#e5f6ed; border-color:#b9e6cd }
 .guest-contact input { user-select:all }

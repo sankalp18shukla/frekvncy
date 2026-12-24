@@ -136,14 +136,14 @@ export default async function BookingsAdmin({ searchParams }: { searchParams: Pr
                 {st === "pending" && <div className="tiny">Hold ends {dateTime(b.hold_until)}</div>}</div>
             </div>
             {b.secret_santa && <p><b>Secret Santa</b> · {b.secret_santa} &nbsp; <b>After dark &amp; stay</b> · {b.after_dark}</p>}
-            {companions(b).map((g,i)=><section key={i} style={{borderTop:"1px solid var(--line)",paddingTop:12}}>
+            <GuestContact phone={b.phone} number={number} profile={profile} />
+            {companions(b).map((g,i)=><section key={i} className="guest-companion">
               <b>{i===0 ? "Plus one" : "Guest "+(i+2)} · {g.name}</b>
               <p className="tiny">{g.email} · {g.phone} · {g.gender} · Age {g.age}</p>
               <p className="tiny">Secret Santa · {g.santa} &nbsp; After dark &amp; stay · {g.stay}</p>
               <GuestContact phone={g.phone} number={whatsappNumber(g.phone)} profile={profileLink(g.profile)} />
             </section>)}
             {b.refund_upi && <p>Refund UPI ID · <b>{b.refund_upi}</b></p>}
-            <GuestContact phone={b.phone} number={number} profile={profile} />
             {b.payment_plan === "deposit" && <p className="tiny">{inr(2000 * b.qty)} advance {b.advance_verified_at ? "verified" : "to check"} · {inr(b.total - 2000 * b.qty)} balance {st === "paid" ? "paid" : "due 26–27 Dec"}</p>}
             {b.advance_receipt && <p className="tiny">Advance · {b.advance_receipt}</p>}
             {incomplete && <div className="row">

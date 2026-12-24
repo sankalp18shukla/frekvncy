@@ -39,7 +39,7 @@ export default async function CouponsAdmin({ searchParams }: { searchParams: Pro
         </div>
         <div className="card stat">
           <b>{inr(totalRevenue)}</b>
-          <span>Paid through codes</span>
+          <span>Revenue from code bookings</span>
         </div>
         <div className="card stat">
           <b>{inr(totalDiscount)}</b>
@@ -53,10 +53,11 @@ export default async function CouponsAdmin({ searchParams }: { searchParams: Pro
             <tr>
               <th>Code</th>
               <th>Owner</th>
-              <th>Discount</th>
+              <th>Offer</th>
               <th>Limits</th>
               <th className="num">Used</th>
               <th className="num">Passes</th>
+              <th className="num">Discount given</th>
               <th className="num">Revenue</th>
               <th />
             </tr>
@@ -89,6 +90,7 @@ export default async function CouponsAdmin({ searchParams }: { searchParams: Pro
                     {c.pending_bookings > 0 && <div className="tiny">+{c.pending_bookings} held</div>}
                   </td>
                   <td className="num">{c.paid_passes}</td>
+                  <td className="num">{inr(c.discount_given)}</td>
                   <td className="num">{inr(c.revenue)}</td>
                   <td>
                     <div className="actions" style={{ justifyContent: "end" }}>
