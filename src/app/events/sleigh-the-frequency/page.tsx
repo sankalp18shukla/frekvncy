@@ -4,7 +4,7 @@ import Wordmark from "@/components/Wordmark";
 import Registration from "./Registration";
 import { partyOffers } from "@/lib/party-offers";
 import { getEventBySlug, isUpcoming } from "@/lib/events";
-import { previewOnly, sleighSlug } from "@/lib/launch";
+import { previewOnly, roadPath, sleighSlug } from "@/lib/launch";
 import { inr, site } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { whatsapp } from "@/lib/trip";
@@ -69,7 +69,17 @@ export default async function Christmas() {
         <div className={s.eyebrow}>Christmas night · 2026</div>
         <h1><span className={s.sleigh}>Sleigh the</span>{" "}<span className={s.frequency}>Frequency</span></h1>
         <time dateTime="2026-12-25T19:00:00+05:30">Fri, 25 Dec <b>✦</b> 7 PM onwards</time>
-        <div className={s.buy}>{soldOut ? <strong className={s.sold}>Sold out</strong> : <><Register/><div><strong>{ (offers.length > 1 ? "From " : "") + inr(price)}</strong><small>Food &amp; refreshments included</small></div></>}</div>
+        {soldOut ? (
+          <div className={s.nextEvent}>
+            <strong className={s.sold}>Sold out</strong>
+            <a href={roadPath}><small>Next event</small> One for the Road ↗</a>
+          </div>
+        ) : (
+          <div className={s.buy}>
+            <Register/>
+            <div><strong>{(offers.length > 1 ? "From " : "") + inr(price)}</strong><small>Food &amp; refreshments included</small></div>
+          </div>
+        )}
       </div>
     </section>
     <div className={s.tape} aria-hidden="true">{[0,1].map(n=><div key={n}>{["Secret Santa","Open mic","DJ Mugdha","BYOB","Music & games","After dark party"].map(item=><span key={item}>{item}</span>)}</div>)}</div>

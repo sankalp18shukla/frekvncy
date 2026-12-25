@@ -27,7 +27,7 @@ export function EventCard({ event }: { event: keyof typeof previews }) {
     <a href={preview.href} className={s.card + " " + s[event]}>
       <div className={s.art}><img loading="lazy" src={preview.image} alt="" /></div>
       <div className={s.copy}>
-        <div className={s.date}>More from FREKVNCY <span>✦</span> {preview.date}</div>
+        <div className={s.date}>{event === "road" ? "Our next event" : "More from FREKVNCY"} <span>✦</span> {preview.date}</div>
         <strong>{preview.title}</strong>
         <div>{preview.copy}</div>
         <span className={s.action}>{preview.action} ↗</span>
