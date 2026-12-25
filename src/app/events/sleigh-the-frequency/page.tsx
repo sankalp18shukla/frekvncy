@@ -28,14 +28,14 @@ function Register({short = false}: {short?: boolean}) {
 
 const tracks = [
   ["Who’s Your Santa?", "Take the mic for a minute and thank someone who made your year. You’re welcome to just listen, too."],
-  ["Secret Santa", "Bring one wrapped gift and go home with a surprise. Join the exchange when you register, or skip it."],
+  ["Secret Santa", "Bring one wrapped gift and go home with a surprise. The exchange is optional."],
   ["Mugdha on deck", "Mugdha takes over the decks for a live DJ set. Bring your own drinks. Food and refreshments are included."],
-  ["After dark", "Staying for the late party and overnight stay? Choose yes on the form so the hosts can plan for you."],
+  ["After dark", "If you opted into the after-party and overnight stay, check in with the hosts when you arrive."],
 ];
-const questions = [
+const questions = (soldOut: boolean) => [
   ["Where’s the party?", "The venue is private. Once the team has reviewed your registration and verified payment, you’ll receive the location on WhatsApp."],
-  ["How do I confirm my spot?", "Fill in your details below, then pay by UPI. Include your name and “STF Party” in the payment note. Send the screenshot on WhatsApp and return to enter your 12-digit UTR and refund UPI ID. The team confirms entry after review."],
-  ["What’s included?", "Your pass includes food, refreshments, music and games. It’s BYOB. The form also lets you opt into Secret Santa and the after-dark party and stay."],
+  soldOut ? ["Can I still get a pass?", "All Christmas passes are sold out. If you already paid and are waiting for confirmation, message us on WhatsApp with your booking reference."] : ["How do I confirm my spot?", "Fill in your details below, then pay by UPI. Include your name and “STF Party” in the payment note. Send the screenshot on WhatsApp and return to enter your 12-digit UTR and refund UPI ID. The team confirms entry after review."],
+  ["What’s included?", "Your pass includes food, refreshments, music and games. It’s BYOB. Secret Santa and the after-party are optional."],
   ["What if my registration isn’t approved?", "If your profile isn’t approved, you’ll receive a full refund within 24 hours to the UPI ID you provide in the form."],
   ["Can I cancel?", "Once confirmed, voluntary cancellations aren’t covered by the refund policy. Last-minute cancellations don’t qualify for a full refund and may carry a charge of up to 50% at the host’s discretion."],
 ];
@@ -45,6 +45,7 @@ export default async function Christmas() {
   if (!event) notFound();
   const offers = !previewOnly && event.ticketing && isUpcoming(event) ? await partyOffers(event.id) : [];
   const price = offers.length ? Math.min(...offers.map(o=>o.price)) : null;
+  const soldOut = price === null;
   return <main className={s.page} id="top">
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
       <defs>
@@ -59,7 +60,7 @@ export default async function Christmas() {
       <a className={s.brand} href="#top"><Wordmark /></a>
       <nav aria-label="Christmas event"><a href="#lineup">Lineup</a><a href="#santa">Secret Santa</a><a href="#info">FAQs</a></nav>
       <EventLink event="road" />
-      <Register short />
+      {soldOut ? <span className={s.register}>Sold out</span> : <Register short />}
     </header>
     <section className={s.hero}>
       <div className={s.dj} aria-hidden="true" />
@@ -68,7 +69,7 @@ export default async function Christmas() {
         <div className={s.eyebrow}>Christmas night · 2026</div>
         <h1><span className={s.sleigh}>Sleigh the</span>{" "}<span className={s.frequency}>Frequency</span></h1>
         <time dateTime="2026-12-25T19:00:00+05:30">Fri, 25 Dec <b>✦</b> 7 PM onwards</time>
-        <div className={s.buy}><Register/><div><strong>{price === null ? "Closed" : (offers.length > 1 ? "From " : "") + inr(price)}</strong><small>Food &amp; refreshments included</small></div></div>
+        <div className={s.buy}>{soldOut ? <strong className={s.sold}>Sold out</strong> : <><Register/><div><strong>{ (offers.length > 1 ? "From " : "") + inr(price)}</strong><small>Food &amp; refreshments included</small></div></>}</div>
       </div>
     </section>
     <div className={s.tape} aria-hidden="true">{[0,1].map(n=><div key={n}>{["Secret Santa","Open mic","DJ Mugdha","BYOB","Music & games","After dark party"].map(item=><span key={item}>{item}</span>)}</div>)}</div>
@@ -85,18 +86,25 @@ export default async function Christmas() {
     <section id="santa" className={s.santa}>
       <div className={s.gift} aria-hidden="true" />
       <div><div className={s.kicker}>Optional gift exchange</div><h2>Secret Santa</h2>
-        <p>Pick “Yes” on the form. Wrap one portable gift and leave your name off the tag. A little clue is fair game.</p>
+        <p>If you opted in, wrap one portable gift and leave your name off the tag. A little clue is fair game.</p>
         <p>Drop it at check-in. When it’s time, draw a mystery gift, unwrap it with everyone and guess your Santa.</p>
-        <a href="#passes">Join the exchange ↗</a>
+        {!soldOut && <a href="#passes">Join the exchange ↗</a>}
       </div>
     </section>
     <section className={s.info} id="info">
       <div><h2>Before you go</h2><a href={whatsapp} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp ↗</a>
         <div className={s.mic} aria-hidden="true" />
       </div>
-      <div>{questions.map(([q,a])=><details key={q} id={q === "What if my registration isn’t approved?" ? "terms" : q === "Can I cancel?" ? "cancellation" : undefined}><summary>{q}</summary><p>{a}</p></details>)}</div>
+      <div>{questions(soldOut).map(([q,a])=><details key={q} id={q === "What if my registration isn’t approved?" ? "terms" : q === "Can I cancel?" ? "cancellation" : undefined}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
-    <section className={s.ticket} id="passes">
+    {soldOut ? <section className={s.ticket} id="passes">
+      <div className={s.soldNotice}>
+        <div className={s.kicker}>Christmas night · 25 Dec</div>
+        <h2>Sold out</h2>
+        <p>All Christmas passes have been claimed. Thank you, Lucknow!</p>
+        <p>Already booked? Keep your entry QR ready. Duo guests should arrive together.</p>
+      </div>
+    </section> : <section className={s.ticket} id="passes">
       <div><div className={s.kicker}>Fri 25 Dec &nbsp; ✦ &nbsp; 7 PM</div>
         <div className={s.bells} aria-hidden="true" />
         <h2>Get your pass</h2>
@@ -104,8 +112,8 @@ export default async function Christmas() {
         <p>Coming together? You’ll share one entry QR. Please arrive together.</p>
         <p>Venue shared on WhatsApp after confirmation.</p>
       </div>
-      {offers.length ? <Registration offers={offers} /> : <p>Registration is closed.</p>}
-    </section>
+      <Registration offers={offers} />
+    </section>}
     <EventCard event="road" />
     <footer className={s.footer}><a className={s.brand} href="#top"><Wordmark /></a>
       <a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp · {site.whatsapp}</a>

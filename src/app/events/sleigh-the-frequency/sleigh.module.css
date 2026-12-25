@@ -17,7 +17,7 @@
 .nav nav{gap:3vw}
 .register{display:inline-flex;white-space:nowrap;gap:1.5em;justify-content:center;background:var(--paper);color:#90100a;font-weight:800;border-radius:100px;line-height:1;padding:1em 1.6em;transition:transform .25s,background .25s}
 .register span{font-size:1.35em;line-height:.7}
-.register:hover{transform:translateY(-3px);background:#fff2d7}
+a.register:hover{transform:translateY(-3px);background:#fff2d7}
 .nav nav a:hover,.footer a:hover{text-decoration:underline;text-underline-offset:.35em}
 .hero{position:relative;justify-content:flex-end;container-type:inline-size;isolation:isolate}
 .dj{
@@ -244,3 +244,8 @@
   .nav .brand{width:30vw}
   .nav .register{font-size:.82rem;padding:1em;gap:.45em}
 }
+
+.buy .sold{display:flex;align-items:center;gap:.8em;text-transform:uppercase;letter-spacing:.1em;font:700 clamp(17px,2.1vw,30px)/1.5 var(--sans)}
+.sold::before,.sold::after{content:"✦";font-size:.7em}
+.ticket .soldNotice{width:100%;text-align:center;padding:clamp(30px,5vw,68px) 8%}
+.soldNotice p{max-width:52ch;margin-inline:auto}
