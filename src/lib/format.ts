@@ -32,5 +32,5 @@ export function dateTime(iso: string | null): string {
 
 export const site = {
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/frekvncy/",
-  whatsapp: process.env.NEXT_PUBLIC_CONTACT_WHATSAPP?.trim() || "+91 63929 54563",
+  whatsapp: "+91 63970 56448",
 };
